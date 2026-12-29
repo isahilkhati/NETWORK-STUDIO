@@ -109,6 +109,7 @@
   window.addEventListener('blur',releaseTouch);
   function motion() {
     const paused=PacketEngine.isPaused;
+    window.LessonLabs.sync();
     setTrail(laser&&!paused);
     $('btn-pause-motion').setAttribute('aria-pressed',paused);
     $('btn-pause-motion').innerHTML=icon(paused?'M7 4v16l12-8Z':'M8 5v14M16 5v14')+(paused?'Resume':'Pause')+' motion';
@@ -518,6 +519,7 @@
   }
 
   function render() {
+    window.LessonLabs.dispose();
     for (const movement of PacketEngine.activePackets) movement.cancel();
     PacketEngine.activePackets.clear();
     current=routes.has(location.hash)?location.hash:'#/';

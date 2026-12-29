@@ -4,7 +4,7 @@
   background:#10141b;border:1px solid var(--rim);border-radius:12px;
   overflow:hidden;overflow-wrap:anywhere;line-height:1.5
 }
-.bench-title,.bench-inputs,.bench-steps,.bench-path,.bench-strip,.bench-meter {
+.bench-title,.bench-inputs,.bench-steps,.bench-strip,.bench-meter {
   display:flex;align-items:center;gap:12px
 }
 .bench-title {justify-content:space-between;padding:var(--pad) var(--pad) 6px}
@@ -65,18 +65,6 @@
 .bench-meter {flex-wrap:wrap;gap:5px;justify-content:space-between}
 .bench-meter i {background:#252c39;width:100%;border-radius:3px;overflow:hidden}
 .bench-meter em {height:7px;background:var(--ice);display:block}
-.bench-path {align-items:flex-start;justify-content:center;gap:0;text-align:center;line-height:1.35}
-.bench-path>div {flex:1;min-width:0;position:relative;color:var(--ice)}
-.bench-path svg {display:block;margin:0 auto 9px;background:#14212c;width:42px;height:42px;padding:9px;fill:none;stroke:currentColor;stroke-width:1.7;border-radius:10px;border:1px solid}
-.bench-path>div+div::before,.bench-path>div+div::after {
-  content:"";position:absolute;top:20px;right:calc(50% + 21px);width:calc(100% - 42px);border-top:1px dashed currentColor
-}
-.bench-path>div+div:not(.dim)::after {
-  height:6px;width:6px;top:17px;border:0;border-radius:50%;background:currentColor;
-  box-shadow:0 0 8px currentColor;animation:bench-hop 1.6s ease-in-out infinite
-}
-@keyframes bench-hop {from{right:calc(150% - 26px);opacity:0}30%,70%{opacity:1}to{opacity:0}}
-.bench-path .stop {color:#ff8893}
 .bench-scene .dim {color:#909bad}
 .bench-ladder {display:grid;grid-template-columns:1fr 1fr;gap:6px 0;text-align:center}
 .bench-ladder b {color:var(--ice);text-align:left}
@@ -96,11 +84,84 @@
   .bench-inputs {gap:9px}
   .bench-scene {font-size:12px}
   .bench-scene :is(th,td) {padding:6px}
-  .bench-path svg {padding:10px}
   .bench-title {align-items:flex-start}
   .bench-title button {padding:6px 8px}
 }
-@media(prefers-reduced-motion:reduce) {
-  .bench-path>div+div:not(.dim)::after {animation:none}
+
+.bench-scene:empty {display:none}
+.travel {
+  --packet:#6edcff;--halo:#34baff42;
+  margin-inline:var(--pad);margin-bottom:18px;border:1px solid #324257;
+  background:#0c131e;border-radius:10px;overflow:hidden
 }
-.motion-paused .bench-path>div+div:not(.dim)::after {animation-play-state:paused}
+.travel[data-kind=reply] {--packet:#68efb3;--halo:#3ada9138}
+.travel:is([data-kind=loss],[data-kind=block]) {--packet:#ff7886;--halo:#ef284840}
+.travel[data-kind=local] {--packet:#ffca76;--halo:#fba74535}
+.travel-tools {display:flex;align-items:center;gap:6px;padding:10px;background:#141e2b;flex-wrap:wrap}
+.travel-tools :is(button,select) {padding:6px 11px;min-height:34px;font-weight:600;background:#182536}
+.travel-tools [data-play] {min-width:75px;color:var(--ice);border-color:#376989;background:#173347}
+.travel-tools select {margin-left:auto}
+.travel-map {
+  height:160px;position:relative;isolation:isolate;
+  background:radial-gradient(ellipse at 50% 60%,#172e43a1,transparent 75%),
+    radial-gradient(circle,#6487b340 1px,transparent 1.1px) center/17px 17px,#090f18
+}
+.travel-cables {position:absolute;width:100%;height:100%;stroke:#43566f;fill:none}
+.travel-cables path {stroke-width:2;vector-effect:non-scaling-stroke}
+.travel-cables .travel-active {stroke:var(--packet);stroke-dasharray:6 5;stroke-width:1.8}
+.travel-cables {overflow:visible}
+.travel-nodes>div {
+  position:absolute;top:89px;transform:translate(-50%,-50%);width:calc(100% / var(--count));
+  display:grid;justify-items:center;color:#9eb3cd;text-align:center;pointer-events:none
+}
+.travel-nodes svg {
+  height:clamp(38px,calc(76cqi / var(--count)),66px);stroke:currentColor;fill:none;
+  stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible;
+  background:#101c2a;box-shadow:0 0 0 3px #0c141e;border:1px solid #405269;border-radius:13px;padding:5px
+}
+.travel-nodes b {position:absolute;top:calc(100% + 6px);font-size:12px;font-weight:580;line-height:1.15;max-width:100%}
+.travel-nodes :is(.source,.arrived) {color:var(--packet)}
+.travel-nodes :is(.source,.arrived) svg {border-color:currentColor;box-shadow:0 0 25px var(--halo),inset 0 0 12px var(--halo)}
+.travel-nodes .target:not(.arrived) {color:white}
+.travel-packet {
+  position:absolute;width:25px;height:20px;transform:translate(-50%,-50%);
+  color:var(--packet);pointer-events:none
+}
+.travel-packet svg {display:block;fill:currentColor;filter:drop-shadow(0 0 8px currentColor)}
+.travel-packet path {fill:none;stroke:#0b1927;stroke-width:1.6}
+.travel-packet span {
+  position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);
+  background:#0c121e;border:1px solid currentColor;padding:3px 7px;white-space:nowrap;
+  font:600 12px var(--console);border-radius:6px;box-shadow:0 0 12px var(--halo)
+}
+.travel-packet:is(.stationary,.arrived) svg {opacity:0}
+.travel-packet:is(.stationary,.arrived) span {bottom:calc(100% + 28px)}
+.travel-packet.vanish svg {opacity:0}
+.travel-packet.vanish span {bottom:calc(100% + 9px)}
+.travel-packet.vanish::before,.travel[data-kind=block] .travel-packet:is(.stationary,.arrived)::before {
+  content:'×';position:absolute;inset:-4px -1px;display:grid;place-items:center;
+  font:700 24px/1 var(--console);background:#4a1824;border:1px solid currentColor;border-radius:50%
+}
+.travel-progress {display:flex;gap:4px;background:#0b1119}
+.travel-progress i {flex:1;height:3px;background:linear-gradient(to right,var(--packet) var(--fill),#2b3647 var(--fill))}
+.travel-info {padding:13px 16px 15px;background:linear-gradient(105deg,#172437,#111925)}
+.travel-info small {color:var(--packet);display:inline-block;margin-right:14px}
+.travel-info strong {font:600 13px var(--console);color:white}
+.travel-info div {margin-top:6px;color:#dde6f5;line-height:1.5;font-size:14px;min-height:3em}
+@container lab (max-width:540px) {
+  .travel {margin-inline:6px}
+  .travel-tools {gap:4px;padding:6px}
+  .travel-tools :is(button,select) {font-size:12px;padding:5px 6px;min-height:37px}
+  .travel-tools [data-play] {min-width:54px}
+  .travel-nodes b {font-size:11px}
+  .travel-nodes svg {padding:3px;border-radius:8px}
+  .travel-packet span {font-size:10px;padding:3px 4px}
+  .travel-info {padding:11px}
+  .travel-info div {font-size:13px;min-height:4.5em}
+}
+@container lab (max-width:300px) {
+  .travel-tools {gap:3px;padding:4px}
+  .travel-tools :is(button,select) {padding:5px 4px;font-size:11px}
+  .travel-tools [data-play] {min-width:43px}
+  .travel-packet {width:20px;height:16px}
+}

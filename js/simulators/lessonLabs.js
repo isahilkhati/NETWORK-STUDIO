@@ -13,16 +13,6 @@
   const table = (head,rows,selected=-1) => `<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((row,i)=>`<tr class="${i===selected?'lit':''}">${row.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const terminal = (...lines) => `<pre>${lines.join('\n')}</pre>`;
   const meter = (name,n,max,unit='') => `<div class="bench-meter"><span>${name}</span><b>${n}${unit} / ${max}${unit}</b><i><em style="width:${Math.min(100,100*n/max)}%"></em></i></div>`;
-  const icons = {
-    host:'M3 4h18v12H3zM12 16v4m-6 0h12',
-    gate:'M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 12l3 3 5-6',
-    router:'M3 12h18m-4-4 4 4-4 4M7 8l-4 4 4 4M12 3v18m-3-15 3-3 3 3M9 18l3 3 3-3',
-    server:'M3 3h18v7H3zM3 14h18v7H3zM6 6.5h2M6 17.5h2'
-  };
-  const path = (labels,last=labels.length-1,blocked=false) => `<div class="bench-path">${labels.map((label,i)=>{
-    const icon=i===0?'host':i===labels.length-1?'server':/filter|gate|guard|policy|check|firewall|trust|verify|auth/i.test(label)?'gate':'router';
-    return `<div class="${i>last?'dim':i===last&&blocked?'stop':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[icon]}"/></svg>${label}</div>`;
-  }).join('')}</div>`;
   const ladder = (left,right,rows,last) => `<div class="bench-ladder"><b>${left}</b><b>${right}</b>${rows.map(([dir,label],i)=>`<div class="${i>last?'dim':i===last?'lit':''}">${dir<0?'◀ ':''}${label}${dir>0?' ▶':''}</div>`).join('')}</div>`;
   const binary = (n,prefix=0) => `<div class="bench-bits">${bits(n).split('').map((v,i)=>`<span class="${i<prefix?'lit':''}">${v}<small>${128>>i}</small></span>`).join('')}</div>`;
   const stages = (...names) => ({steps:names});
@@ -35,6 +25,7 @@
   const slots = (count,kind) => `<div class="bench-slots">${Array.from({length:count},(_,i)=>`<i class="${kind(i)}"></i>`).join('')}</div>`;
   const inspect = (head,rows,selected,field) => table(head,rows.map(([first,...rest],i)=>
     [pick(field,i,first,i===selected),...rest]),selected);
+  let player;
   function mount(root,chapter,index) {
     const id=Number(chapter)+'.'+(index+1);
     const {title,goal,controls,run}=labs.get(id);
@@ -55,11 +46,17 @@
           `<output></output><input id="${key}" type="range" min="${s.min}" max="${s.max}" step="${s.step}">`;
         return `<div data-field="${i}">${s.steps?`<span>${label}</span>`:`<label for="${key}">${label}</label>`}${input}</div>`;
       }).join('')}</div>
+      <section class="travel" aria-label="Animated walkthrough"></section>
       <div class="bench-scene"></div>
       <div class="bench-verdict" role="status"></div></section>`;
     const panel=root.firstElementChild;
     const nodes=[...panel.querySelectorAll('[data-field]')];
     const sceneBox=panel.querySelector('.bench-scene');
+    const stage=fields.findIndex(([,spec])=>spec.steps);
+    player=window.PacketPlayer.create(panel.querySelector('.travel'),stage,i=>{
+      state[stage]=i;
+      update(false);
+    });
     sceneBox.onclick=e=>{
       const button=e.target.closest('button[data-pick]')||e.target.closest('tr')?.querySelector('[data-pick]');
       if(!button) return;
@@ -68,7 +65,7 @@
       update();
       sceneBox.querySelectorAll('button')[position]?.focus({preventScroll:true});
     };
-    function update() {
+    function update(restart=true) {
       fields.forEach(([,spec],i)=>{
         const node=nodes[i], value=state[i];
         if(node.querySelector('.bench-pair')) {
@@ -82,6 +79,7 @@
         }
       });
       const {done,scene,headline,note}=run(...state);
+      if(restart) player.load(window.packetStory(id,state),state[stage]??0);
       sceneBox.innerHTML=scene;
       const verdict=panel.querySelector('.bench-verdict');
       verdict.classList.toggle('solved',!!done);
@@ -97,7 +95,7 @@
     panel.querySelector('[data-reset]').onclick=()=>{state.splice(0,state.length,...initial);update()};
     update();
   }
-  window.LessonLabs={mount};
+  window.LessonLabs={mount,sync:()=>player?.sync(),dispose(){player?.destroy();player=null}};
 
 
   // 07 · Ethernet and switch policy
@@ -112,7 +110,7 @@
   lab('7.3','ARP exchange','Step through a cache miss until the sender can use unicast.',{'Exchange':stages('Lookup','Request','Reply','Send')},i=>result(i===3,ladder('Host .8','Peer .9',[[0,'Cache lookup'],[1,'Who has .9? · broadcast'],[-1,'.9 is at 02:00:00:00:00:09'],[1,'IPv4 frame · unicast']],i)+terminal(`ARP  10.0.0.9   ${i<2?'incomplete':'02:00:00:00:00:09'}`),['No entry','All peers hear the request','Mapping learned','Frame delivered'][i],'The IP destination stays fixed. The reply supplies the destination MAC for this LAN.'));
   lab('7.4','ARP binding inspector','Reject a conflicting gateway claim using the switch binding table.',{'Observed MAC':['Ends in 01','Ends in 92'],'Inspection':onOff},(bad,d)=>{
     const drop=bad&&d;
-    return result(drop,table(['Source','IP','MAC suffix'],[['Trusted binding','10.0.0.1','01'],['ARP claim','10.0.0.1',bad?'92':'01']],1)+path(['Port 4','DAI check','LAN'],drop?1:2,drop),drop?'Claim discarded':bad?'Conflict forwarded':'Valid mapping','Dynamic ARP Inspection checks untrusted ports against known bindings. This gateway has a static binding.');
+    return result(drop,table(['Source','IP','MAC suffix'],[['Trusted binding','10.0.0.1','01'],['ARP claim','10.0.0.1',bad?'92':'01']],1),drop?'Claim discarded':bad?'Conflict forwarded':'Valid mapping','Dynamic ARP Inspection checks untrusted ports against known bindings. This gateway has a static binding.');
   });
   lab('7.5','Switch memory budget','Learn exactly four of eight new addresses and reject the rest at the port.',{'New sources':range(1,12,8),'Per-port cap':['Unlimited','8','4','2']},(n,c)=>{
     const accepted=Math.min(n,[n,8,4,2][c]),lost=Math.max(0,accepted-4);
@@ -120,7 +118,7 @@
   });
   lab('7.6','VLAN path planner','Carry staff VLAN 20 over a trunk without allowing guest VLAN 30.',{'Access VLAN':['30 · Guest','20 · Staff'],'Trunk allow list':['10 only','10, 20, 30','10, 20']},(v,t)=>{
     const pass=t===1||(v&&t===2);
-    return result(pass&&t===2,path(['Access','802.1Q','Trunk','Peer'],pass?3:2,!pass)+strip([['Ingress','Untagged'],['Tag',v?20:30],['Egress',pass?'Untagged':'None']]),pass?'Frame switched':'VLAN pruned','Access ports assign the VLAN. The trunk carries allowed tagged traffic between switches. Both peer access ports here follow the selected VLAN.');
+    return result(pass&&t===2,strip([['Ingress','Untagged'],['Tag',v?20:30],['Egress',pass?'Untagged':'None']]),pass?'Frame switched':'VLAN pruned','Access ports assign the VLAN. The trunk carries allowed tagged traffic between switches. Both peer access ports here follow the selected VLAN.');
   });
   lab('7.7','Edge port hardening','Authenticate the endpoint, reject untrusted DHCP offers and validate ARP.',{'802.1X':onOff,'DHCP snooping':onOff,'ARP inspection':onOff},(a,d,i)=>result(a&&d&&i,table(['Control','Test','Result'],[['802.1X','Unknown device',a?'Deny':'Pass'],['Snooping','Rogue offer',d?'Drop':'Pass'],['DAI','Wrong MAC',i?d?'Drop':'No binding':'Pass']]),`${a+d+i*d} of 3 protections ready`,'In this design DAI uses the binding learned by DHCP snooping. Each row tests a separate event.'));
 
@@ -134,10 +132,10 @@
     const inside=n>=16&&n<=31;
     return result(n===31,binary(n,4)+strip([['Prefix','172.16/12'],['Test',`172.${n}.0.1`],['High bits',bits(n).slice(0,4)]]),inside?'RFC 1918 address':'Outside RFC 1918','The first four bits of the second octet must equal 0001. Other private blocks are 10/8 and 192.168/16.');
   });
-  lab('8.4','Scope tracer','Find the self-assigned IPv4 address that can reach a peer on the link.',{'Address':['127.0.0.1','100.64.1.2','169.254.7.9','255.255.255.255','224.0.0.1']},i=>result(i===2,path(['Host','LAN','Provider'],[0,2,1,1,1][i]),['Loopback','Shared address space','Link-local','Limited broadcast','All hosts multicast'][i],['Traffic returns inside the host.','A provider can use this range behind carrier-grade NAT.','A peer on this link can reply. Routers do not forward it.','This reaches the local broadcast domain.','This group stays on the local link.'][i]));
+  lab('8.4','Scope tracer','Find the self-assigned IPv4 address that can reach a peer on the link.',{'Address':['127.0.0.1','100.64.1.2','169.254.7.9','255.255.255.255','224.0.0.1']},i=>result(i===2,'',['Loopback','Shared address space','Link-local','Limited broadcast','All hosts multicast'][i],['Traffic returns inside the host.','A provider can use this range behind carrier-grade NAT.','A peer on this link can reply. Routers do not forward it.','This reaches the local broadcast domain.','This group stays on the local link.'][i]));
   lab('8.5','Registry delegation','Follow an allocation for an ISP in India through the registry chain.',{'Region':['North America','Europe','Asia Pacific','Africa','Latin America'],'Stage':stages('Global','Regional','ISP','Customer')},(r,i)=>{
     const rir=['ARIN','RIPE NCC','APNIC','AFRINIC','LACNIC'][r];
-    return result(i===3&&r===2,path(['IANA',rir,'ISP','Customer'],i),['Global pool',rir+' region','Provider block','Customer prefix'][i],'India is in the APNIC service region. This simplified path omits national registries. Address allocation and route advertisement are separate steps.');
+    return result(i===3&&r===2,'',['Global pool',rir+' region','Provider block','Customer prefix'][i],'India is in the APNIC service region. This simplified path omits national registries. Address allocation and route advertisement are separate steps.');
   });
 
   // 09 · Subnet calculations for conventional IPv4 LANs
@@ -155,7 +153,7 @@
   });
   lab('9.4','Local or gateway?','Separate host .70 from .101 using the shortest prefix that splits them.',{'Prefix':cidr()},p=>{
     const a=70&mask(p),b=101&mask(p);
-    return result(p===27,table(['Host','AND mask','Network'],[70,101].map(n=>[bits(n),bits(mask(p)),'.'+(n&mask(p))]))+path(['Host .70',a===b?'Switch':'Gateway','Peer .101']),a===b?'ARP for peer':'ARP for next hop','Both hosts start with 192.168.1. Compare the masked final bytes to decide which MAC to resolve.');
+    return result(p===27,table(['Host','AND mask','Network'],[70,101].map(n=>[bits(n),bits(mask(p)),'.'+(n&mask(p))])),a===b?'ARP for peer':'ARP for next hop','Both hosts start with 192.168.1. Compare the masked final bytes to decide which MAC to resolve.');
   });
   lab('9.5','Block boundary finder','Locate the /27 block whose broadcast address ends in .191.',{'Address suffix':range(0,255,140),'Prefix':range(24,30,26)},(n,p)=>{
     const size=block(p),lo=n&mask(p),hi=lo+size-1;
@@ -170,7 +168,7 @@
   // 10 · Forwarding
   lab('10.1','IPv4 header viewer','Deliver a UDP datagram through three routers with exactly one hop remaining.',{'Initial TTL':range(1,12,2),'Transport':['TCP','UDP','ICMP']},(ttl,t)=>{
     const left=Math.max(0,ttl-3);
-    return result(left===1&&t===1,strip([['Ver / IHL','4 / 5'],['TTL',left],['Protocol',[6,17,1][t]],['Header','20 B']],1)+path(['Source','R1','R2','R3','Sink'],left?4:ttl,!left),left?'Delivered':'Time exceeded','Each forwarding router decrements TTL. The protocol number selects the next decoder at the destination.');
+    return result(left===1&&t===1,strip([['Ver / IHL','4 / 5'],['TTL',left],['Protocol',[6,17,1][t]],['Header','20 B']],1),left?'Delivered':'Time exceeded','Each forwarding router decrements TTL. The protocol number selects the next decoder at the destination.');
   });
   lab('10.2','MTU and reassembly','Carry 2,000 payload bytes across a 1,500-byte link in two fragments.',{'MTU':range(600,2100,1200,100,' B'),'Don’t fragment':['Set','Clear']},(mtu,allow)=>{
     const chunk=Math.floor((mtu-20)/8)*8,rows=[];
@@ -180,7 +178,7 @@
     }
     return result(mtu===1500&&rows.length===2,rows.length?table(['Offset ×8','Data','Total','MF'],rows):terminal('ICMP 3/4  •  Fragmentation needed'),rows.length?`${rows.length} IPv4 packet(s)`:'Router drops datagram','Each fragment carries a 20-byte header. Non-final payloads must be multiples of eight bytes. MF marks more fragments.');
   });
-  lab('10.3','ICMP hop locator','Find the first TTL that produces an echo reply from the destination.',{'Probe TTL':range(1,6,1),'Destination':['Respond','Silent']},(t,s)=>result(t===4&&!s,path(['Host','R1','R2','R3','Target'],Math.min(t,4),t<4)+terminal(t<4?`R${t}  ICMP 11/0`:s?'*  Timeout':'Target  ICMP 0/0'),t<4?'Time exceeded':s?'No reply':'Echo reply','A missing response alone does not establish a broken path. A host can filter echo requests.'));
+  lab('10.3','ICMP hop locator','Find the first TTL that produces an echo reply from the destination.',{'Probe TTL':range(1,6,1),'Destination':['Respond','Silent']},(t,s)=>result(t===4&&!s,terminal(t<4?`R${t}  ICMP 11/0`:s?'*  Timeout':'Target  ICMP 0/0'),t<4?'Time exceeded':s?'No reply':'Echo reply','A missing response alone does not establish a broken path. A host can filter echo requests.'));
   lab('10.4','Longest prefix match','Route 10.8.4.9 via the most specific route even with its higher metric.',{'Destination':['10.8.7.2','10.8.4.9','192.0.2.1'],'Local route':onOff},(d,r)=>{
     const win=d===2?0:d===1&&r?2:1;
     return result(win===2,table(['Prefix','Metric','Via'],[['0.0.0.0/0',1,'WAN'],['10.8.0.0/16',5,'R1'],...(r?[['10.8.4.0/24',80,'R2']]:[])],win),`Next hop ${['WAN','R1','R2'][win]}`,'First compare the number of matching prefix bits. Metrics can break ties within a routing protocol for the same prefix.');
@@ -202,7 +200,7 @@
     const out=z===1?a.slice(0,2).join(':')+'::'+a.slice(4).join(':'):z===2?a.slice(0,5).join(':')+'::':a.join(':');
     return result(z===2&&t,terminal(full,'↓',out),`${full.length-out.length} characters saved`,'Use :: once to keep expansion unambiguous. When longest runs tie, choose the first one.');
   });
-  lab('11.4','SLAAC address lifecycle','Configure a unique global address from an autonomous /64 prefix.',{'RA prefix':['Absent','2001:db8:7::/64'],'DAD':['Duplicate','Clear'],'Phase':stages('RA','Tentative','Verify')},(r,d,i)=>result(r&&d&&i===2,path(['Router','RA','Host','DAD'],r?i+1:0,r&&i===2&&!d)+terminal(r&&i?'2001:db8:7::42':'fe80::42  ·  link-local'),!r?'No global prefix':!i?'Prefix received':i===1?'Tentative address':d?'Address ready':'Duplicate detected','Neighbor Discovery carries router advertisements and checks whether another node already uses the tentative address.'));
+  lab('11.4','SLAAC address lifecycle','Configure a unique global address from an autonomous /64 prefix.',{'RA prefix':['Absent','2001:db8:7::/64'],'DAD':['Duplicate','Clear'],'Phase':stages('RA','Tentative','Verify')},(r,d,i)=>result(r&&d&&i===2,terminal(r&&i?'2001:db8:7::42':'fe80::42  ·  link-local'),!r?'No global prefix':!i?'Prefix received':i===1?'Tentative address':d?'Address ready':'Duplicate detected','Neighbor Discovery carries router advertisements and checks whether another node already uses the tentative address.'));
 
   // 12 · Sockets, headers and transport state
   lab('12.1','Socket dispatcher','Deliver the incoming datagram to the DNS process.',{'Transport':['TCP','UDP'],'Destination port':['443','53','22']},(u,p)=>{
@@ -242,24 +240,24 @@
     const incoming=s?80:8,out=Math.min(incoming,[100,15,5][c]);
     return result(s&&c===1,meter('Offered',incoming,100,' Mb/s')+meter('Forwarded',out,100,' Mb/s')+strip([['Normal demand','8 Mb/s'],['Limited',incoming-out+' Mb/s']]),out>20?'Link overloaded':c===2?'Normal demand exceeds cap':'Within link budget','A local response cap can limit excess outbound traffic. In this sample normal demand is 8 Mb/s. Upstream support may be needed for inbound congestion.');
   });
-  lab('14.4','Source validation','Drop a packet with a source outside the customer’s assigned /24.',{'Source':['192.0.2.8','198.51.100.7'],'Ingress filter':onOff},(bad,f)=>result(bad&&f,path(['Customer','Filter','Provider'],bad&&f?1:2,bad&&f)+terminal('Allowed source  192.0.2.0/24'),bad&&f?'Invalid source dropped':bad?'Unexpected source passed':'Assigned source accepted','The provider checks packets entering from this customer against the prefixes assigned to that link.'));
+  lab('14.4','Source validation','Drop a packet with a source outside the customer’s assigned /24.',{'Source':['192.0.2.8','198.51.100.7'],'Ingress filter':onOff},(bad,f)=>result(bad&&f,terminal('Allowed source  192.0.2.0/24'),bad&&f?'Invalid source dropped':bad?'Unexpected source passed':'Assigned source accepted','The provider checks packets entering from this customer against the prefixes assigned to that link.'));
   lab('14.5','Independent streams','Deliver the image while the page stream waits for a missing packet.',{'Transport':['TCP + HTTP/2','QUIC + HTTP/3'],'Page packet':['Received','Lost']},(q,l)=>result(q&&l,table(['Stream','Transport','App'],[['Page',l?'Gap':'Ready',l?'Waiting':'Ready'],['Image','Received',l&&!q?'Held':'Ready']],1),l&&!q?'Ordered byte stream blocked':l?'Image can render':'Both streams ready','These responses have no application dependencies. QUIC orders bytes per stream, though both streams still share congestion control.'));
 
   // 15 · Secure session decisions, using simulated verification results
   lab('15.1','Trust indicators','Protect message contents and confirm the server identity.',{'Channel':['Plain','Encrypted + authenticated data'],'Server identity':['Unchecked','Verified']},(e,v)=>result(e&&v,strip([['Payload',e?'Hidden':'Readable'],['Tampering',e?'Detected':'Unchecked'],['Identity',v?'Known':'Unknown']])+terminal('Visible metadata   IP addresses · timing · size'),e&&v?'Protected session':'Missing assurance','Encryption hides content and authenticated records detect changes. Server verification binds the connection to the intended peer.'));
-  lab('15.2','Certificate validator','Restore trust for portal.example with a valid chain, name and date.',{'Issuer':['Unknown','Trusted CA'],'DNS name':['other.example','portal.example'],'Validity':['Expired','Current']},(c,n,t)=>result(c&&n&&t,path(['Client','Trust store','Issuer','Leaf'],!c?1:!n||!t?2:3,!(c&&n&&t))+strip([['Chain',c?'OK':'Fail'],['Name',n?'OK':'Fail'],['Time',t?'OK':'Fail']]),!c?'Unknown issuer':!n?'Hostname mismatch':!t?'Outside validity period':'Checks passed','This model checks three common requirements. A trusted issuer alone cannot establish the correct hostname.'));
+  lab('15.2','Certificate validator','Restore trust for portal.example with a valid chain, name and date.',{'Issuer':['Unknown','Trusted CA'],'DNS name':['other.example','portal.example'],'Validity':['Expired','Current']},(c,n,t)=>result(c&&n&&t,strip([['Chain',c?'OK':'Fail'],['Name',n?'OK':'Fail'],['Time',t?'OK':'Fail']]),!c?'Unknown issuer':!n?'Hostname mismatch':!t?'Outside validity period':'Checks passed','This model checks three common requirements. A trusted issuer alone cannot establish the correct hostname.'));
   lab('15.3','TLS 1.3 flight recorder','Finish a fresh handshake with a trusted server.',{'Identity':['Untrusted','Trusted'],'Flight':stages('Hello','Key share','Verify','Finished')},(v,i)=>result(v&&i===3,ladder('Client','Server',[[1,'ClientHello + share'],[-1,'ServerHello + share'],[-1,'Encrypted certificate + proof + Finished'],[1,'Finished']],v?i:Math.min(i,2)),i===0?'Parameters proposed':i===1?'Handshake keys available':!v?'Certificate rejected':i===2?'Server authenticated':'Application data ready','This full handshake uses ephemeral key shares. Certificate verification and Finished messages complete authentication before normal data exchange.'));
-  lab('15.4','First request policy','Start from an HTTP link and keep the very first network request on HTTPS.',{'Link':['HTTP','HTTPS'],'HSTS state':['Unknown','Cached','Preloaded']},(h,s)=>result(!h&&s,path(['Browser',h||s?'TLS':'HTTP','Site'])+terminal(`First request   ${h||s?'https':'http'}://portal.example`),h||s?'Encrypted from the start':'First hop in cleartext','A cached or preloaded HSTS policy upgrades the URL inside the browser. A server redirect arrives after the first request.'));
+  lab('15.4','First request policy','Start from an HTTP link and keep the very first network request on HTTPS.',{'Link':['HTTP','HTTPS'],'HSTS state':['Unknown','Cached','Preloaded']},(h,s)=>result(!h&&s,terminal(`First request   ${h||s?'https':'http'}://portal.example`),h||s?'Encrypted from the start':'First hop in cleartext','A cached or preloaded HSTS policy upgrades the URL inside the browser. A server redirect arrives after the first request.'));
   lab('15.5','Mutual TLS gate','Require a trusted client identity as well as a verified server.',{'Gateway':['Server TLS','Mutual TLS'],'Client cert':['Missing','Untrusted','Trusted']},(m,c)=>{
     const pass=!m||c===2;
-    return result(m&&pass,path(['Device','mTLS gate','Service'],pass?2:1,!pass)+strip([['Server','Verified'],['Client',!m?'Not requested':pass?'Verified':'Failed']]),pass?'TLS session accepted':'Client authentication failed','The gateway terminates TLS in this model. Mutual TLS adds client authentication. Access permissions are evaluated separately.');
+    return result(m&&pass,strip([['Server','Verified'],['Client',!m?'Not requested':pass?'Verified':'Failed']]),pass?'TLS session accepted':'Client authentication failed','The gateway terminates TLS in this model. Mutual TLS adds client authentication. Access permissions are evaluated separately.');
   });
 
 
   // 16 · DNS
   lab('16.1','DNS delegation tree','Trace www.example.org to the server that owns the final record.',{'Zone':['example.net','example.org'],'Step':stages('Root','TLD','Authority','Answer')},(z,i)=>{
     const ext=z?'org':'net';
-    return result(z&&i===3,path(['Root','.'+ext,'example.'+ext,'www'],i)+terminal(['Query root','Referral → .'+ext,`Referral → ns.example.${ext}`,`www.example.${ext} A 192.0.2.${z+1}`][i]),['Root zone','Top-level zone','Authoritative server','Address returned'][i],'Each referral points to servers for a more specific zone. The final server has the requested A record.');
+    return result(z&&i===3,terminal(['Query root','Referral → .'+ext,`Referral → ns.example.${ext}`,`www.example.${ext} A 192.0.2.${z+1}`][i]),['Root zone','Top-level zone','Authoritative server','Address returned'][i],'Each referral points to servers for a more specific zone. The final server has the requested A record.');
   });
   lab('16.2','Resolver cache clock','Serve a repeated request without another upstream lookup.',{'TTL elapsed':range(0,90,70,1,' s'),'Query':['First','Repeat']},(t,q)=>{
     const hit=q&&t<60;
@@ -270,7 +268,7 @@
     const match=[2,1,0,3,4][s]===r;
     return result(match,inspect(['Type','example.org'],records,r,1),match?'Record matches service':'Different record type',['Mail exchange records include a preference and a hostname.','An IPv6 address uses AAAA.','An IPv4 address uses A.','NS identifies the authoritative name servers.','TXT carries text values.'][s]);
   });
-  lab('16.4','Resolver validation desk','Reject an invalid signed response before it enters the cache.',{'Signed zone':['Valid response','Invalid signature'],'DNSSEC validation':onOff},(bad,v)=>result(bad&&v,path(['Response','Verify','Cache'],bad&&v?1:2,bad&&v)+terminal(`Resolver status   ${bad&&v?'SERVFAIL':'NOERROR'}`),bad&&v?'Bogus data rejected':v?'Validated response':'No signature check','Assume a signed zone with an established chain of trust. DNSSEC validates origin and integrity, while confidentiality is separate.'));
+  lab('16.4','Resolver validation desk','Reject an invalid signed response before it enters the cache.',{'Signed zone':['Valid response','Invalid signature'],'DNSSEC validation':onOff},(bad,v)=>result(bad&&v,terminal(`Resolver status   ${bad&&v?'SERVFAIL':'NOERROR'}`),bad&&v?'Bogus data rejected':v?'Validated response':'No signature check','Assume a signed zone with an established chain of trust. DNSSEC validates origin and integrity, while confidentiality is separate.'));
   lab('16.5','DNS anomaly review','Flag the unusual sample without flagging either baseline.',{'Trace':['Office','Update service','Outlier'],'Alert above':range(0,100,95,5,'%')},(i,t)=>{
     const samples=[12,35,90];
     return result(i===2&&t>=35&&t<90,samples.map((n,j)=>meter(['Office','Updates','Outlier'][j],n,100,'%')).join(''),samples[i]>t?'Review selected trace':'Below alert threshold','Bars show unique names per 100 queries. High diversity warrants context from endpoint logs. It does not prove tunneling.');
@@ -290,7 +288,7 @@
   lab('17.5','Stream scheduler','Let two small assets finish while the first stream waits for lost data.',{'Version':['HTTP/1.1','HTTP/2','HTTP/3'],'First asset':['Intact','Loss']},(v,l)=>result(v===2&&l,table(['Asset','Transfer','Render'],['Page','Style','Logo'].map((a,i)=>[a,!i&&l?'Gap':v===0&&i&&l?'Queued':'Received',l&&(!i||v!==2)?'Wait':'Ready'])),['One serial connection','Streams on one TCP connection','Streams over QUIC'][v],'This model uses independent assets and one connection. TCP must deliver bytes in order. QUIC can deliver other complete streams through a gap.'));
   lab('17.6','Edge request routing','Serve a fresh cached asset while the primary origin is down.',{'Cache':['Miss','Expired','Fresh'],'Origin A':['Healthy','Down'],'Backup B':['Healthy','Down']},(c,a,b)=>{
     const hit=c===2,fail=!hit&&a&&b;
-    return result(hit&&a,path(['Browser','CDN','Balancer',a?'Origin B':'Origin A'],hit?1:fail?2:3,fail)+strip([['Cache',hit?'HIT':'MISS'],['Origin calls',hit||fail?0:1],['HTTP',fail?503:200]]),hit?'Served at edge':fail?'No healthy origin':a?'Backup selected':'Primary selected','The edge answers fresh hits directly. For misses, the load balancer picks a healthy origin. Stale serving is disabled.');
+    return result(hit&&a,strip([['Cache',hit?'HIT':'MISS'],['Origin calls',hit||fail?0:1],['HTTP',fail?503:200]]),hit?'Served at edge':fail?'No healthy origin':a?'Backup selected':'Primary selected','The edge answers fresh hits directly. For misses, the load balancer picks a healthy origin. Stale serving is disabled.');
   });
 
   // 18 · Browser and server state
@@ -299,12 +297,12 @@
   lab('18.3','Session defence tests','Invalidate the pre-login ID and reject a form missing its CSRF token.',{'Rotate on login':onOff,'Verify CSRF token':onOff},(r,t)=>result(r&&t,table(['Event','Outcome'],[['After login',r?'New ID':'Same ID'],['Old ID used',r?'Reject':'Accepted'],['Missing token',t?'Reject':'Accepted']]),`${r+t} of 2 checks passed`,'Rotation protects the login transition. An independent token check protects state-changing requests in this cookie-based model.'));
   lab('18.4','Logout propagation','Reject an unexpired signed token immediately after logout.',{'Session type':['Server session','Signed JWT'],'Logout':['Pending','Complete'],'Revocation lookup':onOff},(j,l,r)=>{
     const deny=l&&(!j||r);
-    return result(j&&l&&r,path(['Browser',j?'Token check':'Session DB','API'],deny?1:2,deny)+strip([['Store',j&&!r?'None':'Checked'],['HTTP',deny?401:200]]),deny?'Credential rejected':'Credential still valid','The server deletes a session on logout. A self-contained token can remain valid until expiry unless the verifier checks revocation.');
+    return result(j&&l&&r,strip([['Store',j&&!r?'None':'Checked'],['HTTP',deny?401:200]]),deny?'Credential rejected':'Credential still valid','The server deletes a session on logout. A self-contained token can remain valid until expiry unless the verifier checks revocation.');
   });
 
 
   // 19 · Mail transport and authentication
-  lab('19.1','Mail delivery trace','Send a message and synchronize it to two devices using the shared mailbox.',{'Read protocol':['POP3 + delete','IMAP'],'Stage':stages('Compose','Submit','Relay','Read')},(m,i)=>result(m&&i===3,path(['MUA','SMTP','Mailbox',m?'IMAP':'POP3'],i)+strip([['Server copy',i<2?'Pending':i===3&&!m?'Deleted':'Present'],['Second device',i===3&&m?'Synced':'—']]),['Local draft','Submitted to MTA','Delivered to store','Client retrieval'][i],'SMTP moves mail between servers. IMAP synchronizes folders. This POP3 client explicitly deletes the server copy after download.'));
+  lab('19.1','Mail delivery trace','Send a message and synchronize it to two devices using the shared mailbox.',{'Read protocol':['POP3 + delete','IMAP'],'Stage':stages('Compose','Submit','Relay','Read')},(m,i)=>result(m&&i===3,strip([['Server copy',i<2?'Pending':i===3&&!m?'Deleted':'Present'],['Second device',i===3&&m?'Synced':'—']]),['Local draft','Submitted to MTA','Delivered to store','Client retrieval'][i],'SMTP moves mail between servers. IMAP synchronizes folders. This POP3 client explicitly deletes the server copy after download.'));
   lab('19.2','Envelope inspector','Find a message whose visible author differs from its return-path domain.',{'Mail sample':['Team note','Newsletter','Receipt'],'Show envelope':onOff},(s,e)=>{
     const domain=['team.example','news.example','store.example'][s];
     return result(s===1&&e,terminal(e?`MAIL FROM: bounce@${s===1?'relay.example':domain}`:'[envelope hidden]',`From: updates@${domain}`,'To: reader@example.org'),!e?'Header view only':s===1?'Different domains':'Same domain','A delivery service can legitimately use a separate bounce domain. Inspect authentication and alignment before deciding whether to trust the message.');
@@ -323,27 +321,27 @@
   // 20 · Remote administration
   lab('20.1','Remote console comparison','Protect the terminal contents and verify the host before continuing.',{'Session':['Telnet','SSH'],'Host key':['Unknown','Matches','Changed']},(s,k)=>{
     const blocked=s&&k!==1;
-    return result(s&&k===1,path(['Admin','Host check','Server'],blocked?1:2,blocked)+terminal('Wire view   '+(!s?'status → online':blocked?'No command sent':'Encrypted records')),blocked?'Verify host out of band':s?'Verified SSH session':'Readable terminal data','Host keys identify the SSH server. This client stops on an unknown or changed key until an administrator verifies it.');
+    return result(s&&k===1,terminal('Wire view   '+(!s?'status → online':blocked?'No command sent':'Encrypted records')),blocked?'Verify host out of band':s?'Verified SSH session':'Readable terminal data','Host keys identify the SSH server. This client stops on an unknown or changed key until an administrator verifies it.');
   });
   lab('20.2','SSH forwarding policy','Permit an approved local forward and deny other forwarding types.',{'Policy':['Deny all','Allow all','Local to approved service'],'Request':['Remote','Dynamic','Local approved']},(p,r)=>{
     const ok=p===1||p===2&&r===2;
     return result(p===2&&r===2,table(['Request','Policy decision'],['Remote','Dynamic','Local approved'].map((v,i)=>[v,p===1||p===2&&i===2?'Permit':'Deny']),r),ok?'Request authorized':'Request denied','The gateway enforces both direction and destination in this model. Restricting tunnel scope reduces unnecessary access.');
   });
   lab('20.3','File transfer channels','Use a protected transfer across a single allowed connection.',{'Protocol':['FTP','FTPS','SFTP'],'Allowed connections':['One','Two']},(p,c)=>result(p===2&&!c,strip([['Channel',['FTP','FTP + TLS','SSH'][p]],['Connections',p===2?1:2],['Data',p?'Encrypted':'Clear']]),p!==2&&!c?'Data channel unavailable':p?'Protected transfer':'Cleartext transfer','This FTPS setup protects both control and data connections. SFTP runs a file transfer subsystem over SSH.'));
-  lab('20.4','Remote desktop admission','Require gateway authentication and RDP network-level authentication before desktop setup.',{'Protocol':['VNC','RDP'],'Gateway MFA':onOff,'NLA':onOff},(r,g,n)=>result(r&&g&&n,path(['Client',g?'MFA gate':'Direct',r&&n?'NLA':'Session','Desktop'])+strip([['Gateway',g?'Verified':'Absent'],['NLA',r?n?'Required':'Disabled':'N/A']]),r&&g&&n?'Both checks enabled':'Admission policy incomplete','NLA is an RDP feature. A gateway can enforce MFA before the desktop service is reached.'));
-  lab('20.5','Bastion access map','Keep the admin service private and require MFA plus an audit trail.',{'Entry':['Public','Bastion'],'MFA':onOff,'Session audit':onOff},(b,m,a)=>result(b&&m&&a,path(b?['Operator','Bastion','Private host']:['Operator','Public host'])+strip([['Direct access',b?'Denied':'Open'],['Identity',m?'MFA':'Password'],['Audit',a?'Recorded':'Off']]),b&&m&&a?'Managed access ready':'Policy gaps remain','Only the bastion is allowed to reach the private host. It can centralize identity checks and session logging.'));
+  lab('20.4','Remote desktop admission','Require gateway authentication and RDP network-level authentication before desktop setup.',{'Protocol':['VNC','RDP'],'Gateway MFA':onOff,'NLA':onOff},(r,g,n)=>result(r&&g&&n,strip([['Gateway',g?'Verified':'Absent'],['NLA',r?n?'Required':'Disabled':'N/A']]),r&&g&&n?'Both checks enabled':'Admission policy incomplete','NLA is an RDP feature. A gateway can enforce MFA before the desktop service is reached.'));
+  lab('20.5','Bastion access map','Keep the admin service private and require MFA plus an audit trail.',{'Entry':['Public','Bastion'],'MFA':onOff,'Session audit':onOff},(b,m,a)=>result(b&&m&&a,strip([['Direct access',b?'Denied':'Open'],['Identity',m?'MFA':'Password'],['Audit',a?'Recorded':'Off']]),b&&m&&a?'Managed access ready':'Policy gaps remain','Only the bastion is allowed to reach the private host. It can centralize identity checks and session logging.'));
 
 
   // 21 · Infrastructure
   lab('21.1','Campus failover','Keep both access floors online during a distribution switch outage.',{'Outage':['None','Distribution A','Access 1'],'Dual uplinks':onOff},(o,d)=>{
     const a=o===2?'Offline':o===1?d?'Dist B':'Offline':'Dist A';
-    return result(o===1&&d,table(['Access','Distribution','Core'],[['Floor 1',a,a==='Offline'?'Lost':'Reachable'],['Floor 2','Dist B','Reachable']],0)+path(['Floor 1',a,'Core'],a==='Offline'?1:2,a==='Offline'),a==='Offline'?'Floor 1 isolated':'Both floors online','A backup uplink protects against distribution failure. It cannot recover endpoints attached to a failed access switch.');
+    return result(o===1&&d,table(['Access','Distribution','Core'],[['Floor 1',a,a==='Offline'?'Lost':'Reachable'],['Floor 2','Dist B','Reachable']],0),a==='Offline'?'Floor 1 isolated':'Both floors online','A backup uplink protects against distribution failure. It cannot recover endpoints attached to a failed access switch.');
   });
-  lab('21.2','VPN boundary map','Protect traffic between two entire offices across the provider link.',{'Profile':['Remote access','Site to site'],'Encapsulation':['IPsec transport','IPsec tunnel']},(site,t)=>result(site&&t,path(site?['LAN A','GW A','GW B','LAN B']:['Laptop','VPN gate','Office'])+strip([['Outer IP',t?'Tunnel peers':'Original'],['Protected',t?'Inner IP packet':'IP payload']]),site&&t?'Gateway tunnel ready':'Different protection scope','With ESP encryption in tunnel mode the original packet travels inside a new IP header. Remote access serves an individual device.'));
+  lab('21.2','VPN boundary map','Protect traffic between two entire offices across the provider link.',{'Profile':['Remote access','Site to site'],'Encapsulation':['IPsec transport','IPsec tunnel']},(site,t)=>result(site&&t,strip([['Outer IP',t?'Tunnel peers':'Original'],['Protected',t?'Inner IP packet':'IP payload']]),site&&t?'Gateway tunnel ready':'Different protection scope','With ESP encryption in tunnel mode the original packet travels inside a new IP header. Remote access serves an individual device.'));
   lab('21.3','Incident clock alignment','Synchronize the clocks and correlate a link alarm with an interface counter.',{'NTP':onOff,'Syslog':onOff,'SNMP':onOff},(n,l,s)=>result(n&&l&&s,table(['Source','Time','Evidence'],[['Router',l?'09:00:10':'—',l?'Link down':'Missing log'],['Collector',s?n?'09:00:11':'09:02:11':'—',s?'Errors +42':'No poll']]),l&&s?`${n?1:121} s observed gap`:'Evidence missing','Syslog supplies events, SNMP polls counters and NTP corrects the collector’s two-minute clock offset.'));
   lab('21.4','Overlay forwarding','Restore tenant connectivity across the fabric without mixing tenant IDs.',{'Remote VNI':['200','100'],'Controller route':['Absent','Installed'],'Underlay':['Down','Up']},(v,r,u)=>{
     const pass=v&&r&&u;
-    return result(pass,path(['VM A','VTEP A','VTEP B','VM B'],!r||!u?1:!v?2:3,!pass)+strip([['Local VNI',100],['Remote VNI',v?100:200],['Route',r?'Known':'Missing']]),!r?'Unknown destination':!u?'Tunnel endpoint unreachable':!v?'Different virtual network':'Overlay delivered','The controller programs reachability. Tunnel endpoints forward frames over the underlay within the selected VXLAN network.');
+    return result(pass,strip([['Local VNI',100],['Remote VNI',v?100:200],['Route',r?'Known':'Missing']]),!r?'Unknown destination':!u?'Tunnel endpoint unreachable':!v?'Different virtual network':'Overlay delivered','The controller programs reachability. Tunnel endpoints forward frames over the underlay within the selected VXLAN network.');
   });
 
   // 22 · Defensive telemetry
@@ -353,7 +351,7 @@
   });
   lab('22.2','Inline or mirror?','Alert on a flagged test event and stop it before delivery.',{'Placement':['Mirrored IDS','Inline IPS'],'Sample':['Routine','Flagged'],'Action':['Alert','Block']},(p,s,a)=>{
     const stop=p&&s&&a;
-    return result(stop,path(['Source',p?'Inline gate':'Switch','Service'],stop?1:2,stop)+strip([['Sensor',p?'In path':'Copy only'],['Alerts',s],['Delivered',stop?'No':'Yes']]),stop?'Event blocked':s?'Alert only':'Routine traffic','A passive sensor observes a copy. An inline device can enforce a drop when its policy calls for blocking.');
+    return result(stop,strip([['Sensor',p?'In path':'Copy only'],['Alerts',s],['Delivered',stop?'No':'Yes']]),stop?'Event blocked':s?'Alert only':'Routine traffic','A passive sensor observes a copy. An inline device can enforce a drop when its policy calls for blocking.');
   });
   lab('22.3','Telemetry selector','Keep the DNS question for investigation without retaining raw packet bytes.',{'Record':['IPFIX flow','Zeek DNS log','Packet capture']},i=>result(i===1,terminal('10.0.0.5 → 192.0.2.53   UDP/53',i?'Query: lab.example   A':'Bytes: 70   Packets: 1',i===2?'Payload: 03 6C 61 62 07 …':'No packet bytes'),['Flow summary','Protocol metadata','Raw capture'][i],'This IPFIX template records counters and endpoints. The DNS log parses application fields. A packet capture keeps the original bytes.'));
   lab('22.4','Canary alert drill','Route an unexpected decoy read to the response team with the decoy isolated.',{'Event':['Health check','Unexpected read'],'Alert routing':onOff,'Isolation':onOff},(e,a,i)=>result(e&&a&&i,terminal(`Decoy  ${e?'unrecognized read':'scheduled check'}`,`Network  ${i?'isolated':'shared'}`,`Case queue  ${e&&a?'1 new case':'empty'}`),e&&a?'Alert delivered':'No analyst notification','The scheduled check is allowlisted. An unexpected touch creates a case when routing is enabled. Isolation limits the decoy’s reach.'));
