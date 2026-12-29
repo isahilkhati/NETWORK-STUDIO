@@ -59,7 +59,8 @@ h1 {font-size:clamp(34px,3.25vw,50px);font-weight:720;line-height:1.12;letter-sp
 .lesson {background:#19191c;border-radius:10px}
 .lesson>header,.lesson-controls {background:#202023;display:flex;align-items:center;justify-content:space-between;padding:16px 24px;gap:16px}
 .lesson>header {border-radius:10px 10px 0 0;border-bottom:1px solid var(--line)}
-.lesson>header label {color:#f1f1f4;white-space:nowrap}
+.lesson>header label {color:#f1f1f4;white-space:nowrap;display:flex;align-items:baseline;gap:7px}
+.lesson>header label span {color:var(--sub);font-size:.88em;font-weight:500}
 .lesson>header select {width:min(60%,620px);font-size:13px;border-radius:5px}
 .reading {display:grid;grid-template-columns:minmax(0,1fr);gap:24px;padding:26px}
 .lesson-title h2 {font-size:clamp(25px,2.4vw,38px);line-height:1.23;font-weight:680;margin:10px 0;letter-spacing:-.033em}
@@ -94,6 +95,7 @@ h1 {font-size:clamp(34px,3.25vw,50px);font-weight:720;line-height:1.12;letter-sp
 .quiz-option-btn.wrong {background:#33181f;border-color:var(--accent)}
 #retry {margin-top:12px}
 .lesson-controls {border-radius:0 0 10px 10px;border-top:1px solid var(--line);font-size:13px;color:var(--sub)}
+.lesson-controls small {color:var(--sub);font-size:.9em}
 .lesson-controls .quiet {border-color:#47474f;min-height:42px}
 #tool-mount {font-size:14px}
 .wireshark-workbench {height:max(580px,calc(100dvh - 320px));border:1px solid var(--line);border-radius:10px}

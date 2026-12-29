@@ -131,7 +131,7 @@ dialog dd {text-align:right}
   :root {--gutter:16px}
   #topbar,.actions {gap:7px}
   #topbar-headline {font-size:12px}
-  #topbar-headline:has(span)>a,#topbar-headline>span::before,#btn-laser span,#btn-focus-mode span {display:none}
+  #topbar-headline:has(span)>a,#topbar-headline>span::before,#topbar-headline .topbar-lesson,#btn-laser span,#btn-focus-mode span {display:none}
   #topbar .quiet {padding:8px;min-width:35px}
   #btn-laser i {width:18px;height:18px}
   #btn-pause-motion {font-size:11px;gap:4px}

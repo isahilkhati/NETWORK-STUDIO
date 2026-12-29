@@ -433,7 +433,7 @@
       <h1>${esc(ch.title)}</h1><p>${esc(ch.desc)}</p>
     </section>
     <article class="lesson">
-      <header><label for="lesson-picker">Lesson ${index+1} of ${ch.screens.length}</label>
+      <header><label for="lesson-picker" aria-live="polite"><strong>Lesson ${index+1}</strong><span>of ${ch.screens.length}</span></label>
         <select id="lesson-picker">${ch.screens.map((s,i)=>`<option value="${lesson(ch,i)}" ${i===index?'selected':''}>${i+1}. ${esc(s.title)}</option>`).join('')}</select>
       </header>
       <div class="reading">
@@ -458,7 +458,7 @@
       </div>
       <footer class="lesson-controls">
         ${step?`<a class="quiet" id="btn-screen-prev" href="${sequence[step-1]}">← Previous</a>`:`<a class="quiet" href="${partUrl(part)}">← Chapters</a>`}
-        <span>Lesson ${step+1} of ${sequence.length}</span>
+        <span>Lesson ${index+1} / ${ch.screens.length}<small> · Course ${step+1} / ${sequence.length}</small></span>
         <a class="primary" id="btn-screen-next" href="${sequence[step+1]||'#/wireshark'}">${!next?'Wireshark lab':next.ch===ch?'Next lesson':'Next chapter'} ${arrow}</a>
       </footer>
     </article>`;
@@ -510,13 +510,13 @@
     PacketEngine.activePackets.clear();
     current=routes.has(location.hash)?location.hash:'#/';
     route=routes.get(current);
-    const {view,part,ch,name}=route;
+    const {view,part,ch,index,name}=route;
     search.value='';
     menu(false);
     sidebar();
     document.title=name+' · Networking Studio';
     $('topbar-headline').innerHTML=`<a href="#/">Course overview</a>`+
-      (ch?`<a href="${partUrl(part)}">Part ${part.id}</a><span>Chapter ${ch.id}</span>`:
+      (ch?`<a href="${partUrl(part)}">Part ${part.id}</a><span>Chapter ${ch.id}</span><span class="topbar-lesson">Lesson ${index+1} / ${ch.screens.length}</span>`:
        view==='overview'?'':`<span>${part?'Part '+part.id:name}</span>`);
     if(view==='overview' && focus) focusView(false);
     $('btn-focus-mode').hidden=view==='overview';
