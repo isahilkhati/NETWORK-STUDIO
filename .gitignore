@@ -1,6 +1,21 @@
 # Dependencies
 node_modules/
 
+# Local secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+id_rsa
+id_ed25519
+credentials.json
+service-account*.json
+.aws/
+.vercel/
+
 # OS metadata
 .DS_Store
 Thumbs.db

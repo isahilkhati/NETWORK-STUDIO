@@ -245,7 +245,7 @@
 
       setTimeout(() => {
         this.log(`Internal corporate resolver recursively forwarded query out to Attacker Authoritative NS!`);
-        this.log(`Attacker NS extracted base64 subdomain: "${secret}" -> Decoded: "password123"!`, true);
+        this.log(`Attacker NS extracted base64 subdomain: "${secret}" -> Decoded: "TRAINING_ONLY_NOT_REAL"!`, true);
         this.log(`Attacker returned command in DNS TXT record: "whoami; net user"`);
         if (statusEl) {
           statusEl.style.color = '#ef4444';

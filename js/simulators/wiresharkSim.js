@@ -8,8 +8,8 @@
     http: {
       name: "Scenario: HTTP Plaintext Login & Credential Theft",
       stream: {
-        client: "POST /login.php HTTP/1.1\r\nHost: intranet.bankcorp.local\r\nUser-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 47\r\n\r\nusername=finance_admin&password=BankSecret2026!\r\n",
-        server: "HTTP/1.1 200 OK\r\nDate: Sun, 25 Oct 2026 12:00:00 GMT\r\nServer: Apache/2.4.52\r\nSet-Cookie: session_token=e4a8b79c02d18471; path=/; HttpOnly\r\nContent-Type: text/html\r\nContent-Length: 54\r\n\r\n<html><body>Welcome finance_admin to Core Portal</body></html>\r\n"
+        client: "POST /login.php HTTP/1.1\r\nHost: intranet.bankcorp.local\r\nUser-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 50\r\n\r\nusername=demo_user&password=TRAINING_ONLY_NOT_REAL\r\n",
+        server: "HTTP/1.1 200 OK\r\nDate: Sun, 25 Oct 2026 12:00:00 GMT\r\nServer: Apache/2.4.52\r\nSet-Cookie: session_token=demo_session_token; path=/; HttpOnly\r\nContent-Type: text/html\r\nContent-Length: 58\r\n\r\n<html><body>Welcome demo_user to Core Portal</body></html>\r\n"
       },
       packets: [
         {
@@ -84,7 +84,7 @@
             "Internet Protocol Version 4": "Src: 10.10.5.42, Dst: 10.10.2.88, TTL: 128",
             "Transmission Control Protocol": "Src Port: 54220, Dst Port: 80, Seq: 1, Ack: 1, PSH, ACK",
             "Hypertext Transfer Protocol": "POST /login.php HTTP/1.1\\r\\nHost: intranet.bankcorp.local",
-            "HTML Form URL Encoded": "username: finance_admin, password: BankSecret2026!"
+            "HTML Form URL Encoded": "username: demo_user, password: TRAINING_ONLY_NOT_REAL"
           },
           hex: "504f5354202f6c6f67696e2e70687020485454502f312e310d0a486f73743a20696e7472616e65742e62616e6b636f72702e6c6f63616c0d0a436f6e74656e742d547970653a206170706c69636174696f6e2f782d7777772d666f726d2d75726c656e636f6465640d0a0d0a757365726e616d653d66696e616e63655f61646d696e2670617373776f72643d42616e6b5365637265743230323621"
         },
@@ -97,7 +97,7 @@
             "Ethernet II": "Src: 00:50:56:c0:00:01, Dst: 00:1a:2b:3c:4d:5e",
             "Internet Protocol Version 4": "Src: 10.10.2.88, Dst: 10.10.5.42",
             "Transmission Control Protocol": "Src Port: 80, Dst Port: 54220",
-            "Hypertext Transfer Protocol": "HTTP/1.1 200 OK\\r\\nSet-Cookie: session_token=e4a8b79c02d18471"
+            "Hypertext Transfer Protocol": "HTTP/1.1 200 OK\\r\\nSet-Cookie: session_token=demo_session_token"
           },
           hex: "485454502f312e3120323030204f4b0d0a5365742d436f6f6b69653a2073657373696f6e5f746f6b656e3d653461386237396330326431383437313b20706174683d2f0d0a436f6e74656e742d547970653a20746578742f68746d6c0d0a0d0a3c68746d6c3e3c626f64793e57656c636f6d652066696e616e63655f61646d696e3c2f626f64793e3c2f68746d6c3e"
         }
