@@ -130,6 +130,10 @@
       <h2>Network labs</h2><p>Two standalone simulators</p>
       <div class="buttons"><a class="quiet" href="#/terminal">Terminal ↗</a><a class="quiet" href="#/wireshark">Wireshark ↗</a></div>
     </article>
+    </section>
+    <section class="all-chapters" aria-label="All 23 chapters">
+      <div class="all-chapters-heading"><div><div class="eyebrow">Complete curriculum</div><h2>All 23 chapters</h2><p>Every original chapter is available directly from the overview.</p></div><span class="chapter-total">${chapters.length} chapters · ${sequence.length} lessons</span></div>
+      <div class="all-chapters-grid">${chapters.map(c=>`<a class="chapter-tile" href="${lesson(c)}"><span class="eyebrow">Chapter ${c.id}</span><h3>${esc(c.title)}</h3><p>${esc(c.desc)}</p><small>${c.screens.length} lessons ${arrow}</small></a>`).join('')}</div>
     </section>`;
   }
   function partView(p) {
