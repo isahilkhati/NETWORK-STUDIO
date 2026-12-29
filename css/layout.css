@@ -73,17 +73,30 @@ kbd {font:500 10px var(--font-sans);padding:2px 5px;color:var(--sub);border-radi
 #btn-toggle-sidebar {padding:9px}
 #btn-toggle-sidebar svg {width:17px;height:17px}
 /* The button preloads the same artwork used by the native mouse cursor. */
-:root {--reticle:url("../assets/reticle.svg")}
-#btn-laser i {width:21px;height:21px;background:var(--reticle) center/contain no-repeat}
-#btn-laser[aria-pressed=true] i {filter:drop-shadow(0 0 4px #42dcff99)}
-html.laser-mode,html.laser-mode * {cursor:var(--reticle) 24 24,crosshair!important}
+:root {
+  --fire-arrow:url("../assets/flame-arrow.svg");
+  --fire-hand:url("../assets/flame-hand.svg");
+}
+#btn-laser i {width:23px;height:23px;background:var(--fire-arrow) center/contain no-repeat;filter:drop-shadow(0 0 2px #ff6338a8)}
+#btn-laser[aria-pressed=true] i {background-image:var(--fire-hand)}
+html.laser-mode,html.laser-mode * {cursor:var(--fire-arrow) 5 3,default!important}
+html.laser-mode :is(a[href],button:enabled,summary,select:enabled,label[for],[role=button],.svg-clickable-node,.ws-packet-row,.ws-tree-header,[style*="cursor:pointer"],[style*="cursor: pointer"]),
+html.laser-mode :is(a[href],button:enabled,summary,select:enabled,label[for],[role=button],.svg-clickable-node,.ws-packet-row,.ws-tree-header,[style*="cursor:pointer"],[style*="cursor: pointer"]) * {
+  cursor:var(--fire-hand) 10 14,pointer!important;
+}
+#flame-trail {position:fixed;inset:0;width:100%;height:100%;z-index:9997;pointer-events:none}
+/* Allow horizontal pointing while keeping vertical scrolling and zoom on touch screens. */
+.laser-mode :is(.hero,.library,.all-chapters,.heading,.profile,.lesson-title,.concept,.examples,.takeaways,.lenses) {
+  touch-action:pan-y pinch-zoom;
+}
 #laser,#laser-pulse {
   position:fixed;pointer-events:none;z-index:9999;left:-24px;top:-24px;width:48px;height:48px;
 }
-#laser {background:var(--reticle) center/contain no-repeat;will-change:transform}
+#laser {width:52px;height:56px;top:-3px;left:-5px;background:var(--fire-arrow) center/contain no-repeat;will-change:transform}
+#laser.hand {top:-14px;left:-10px;background-image:var(--fire-hand)}
 #laser-pulse {
-  opacity:0;border-radius:50%;border:1.5px solid #78faff;
-  box-shadow:0 0 8px #26cbff88,inset 0 0 6px #26cbff66;
+  opacity:0;border-radius:50%;border:1.5px solid #ffd46c;
+  box-shadow:0 0 8px #ff531188,inset 0 0 6px #ff481166;
 }
 #laser-pulse::after {
   content:"";position:absolute;inset:-6px;border-radius:50%;

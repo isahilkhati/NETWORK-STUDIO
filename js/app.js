@@ -66,6 +66,7 @@
     menu(false);
   }
   const touchTarget=$('laser');
+  const setTrail=createFlameTrail($('flame-trail'));
   const pulse=$('laser-pulse');
   let touchId=null, burst;
   function releaseTouch() {
@@ -78,6 +79,8 @@
   }
   function followTouch(e) {
     if(e.pointerId!==touchId) return;
+    const underFinger=document.elementFromPoint(e.clientX,e.clientY);
+    touchTarget.classList.toggle('hand',!!underFinger?.closest('a[href],button:enabled,summary,select:enabled,label[for],[role=button],.svg-clickable-node,.ws-packet-row,.ws-tree-header,[style*="cursor:pointer"],[style*="cursor: pointer"]'));
     touchTarget.style.transform=`translate3d(${e.clientX}px,${e.clientY}px,0)`;
     touchTarget.hidden=false;
   }
@@ -107,6 +110,7 @@
     laser=on;
     $('btn-laser').setAttribute('aria-pressed',on);
     document.documentElement.classList.toggle('laser-mode',on);
+    setTrail(on&&!PacketEngine.isPaused);
     releaseTouch();
     burst?.cancel();
     if(on) document.addEventListener('pointerdown',highlight,{capture:true,passive:true});
@@ -115,6 +119,7 @@
   window.addEventListener('blur',releaseTouch);
   function motion() {
     const paused=PacketEngine.isPaused;
+    setTrail(laser&&!paused);
     if(paused) burst?.cancel();
     $('btn-pause-motion').setAttribute('aria-pressed',paused);
     $('btn-pause-motion').innerHTML=icon(paused?'M7 4v16l12-8Z':'M8 5v14M16 5v14')+(paused?'Resume':'Pause')+' motion';

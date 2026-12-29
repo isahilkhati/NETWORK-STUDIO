@@ -10,7 +10,8 @@ const data = (file, type) => {
 const html = read('index.html')
   .replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, file) => {
     const css = read(file)
-      .replace('../assets/reticle.svg', () => data('assets/reticle.svg', 'image/svg+xml'))
+      .replace('../assets/flame-arrow.svg', () => data('assets/flame-arrow.svg', 'image/svg+xml'))
+      .replace('../assets/flame-hand.svg', () => data('assets/flame-hand.svg', 'image/svg+xml'))
       .replace('../assets/fonts/InterVariable.woff2', () => data('assets/fonts/InterVariable.woff2', 'font/woff2'))
       .replace('../assets/earth.svg', () => data('assets/earth.svg', 'image/svg+xml'));
     return `<style>\n${css}\n</style>`;

@@ -25,7 +25,7 @@ The last lesson and motion preference are saved in this browser when local stora
 | / | Find a lesson or chapter |
 | Left or right arrow | Go to the previous or next lesson |
 | F | Toggle focus view |
-| P | Toggle the laser pointer |
+| P | Toggle the flame cursor. Pause motion to keep the cursor without the trail. |
 | ? | Open the studio guide |
 | Escape | Close the current control or leave focus view |
 
