@@ -1,4 +1,4 @@
-// Cursor positioning stays native. This overlay only paints the fading wake.
+// Cursor positioning stays native. The trail and click flames share one canvas.
 function createFlameTrail(canvas) {
   const ctx=canvas.getContext('2d');
   const particles=[];
@@ -83,11 +83,20 @@ function createFlameTrail(canvas) {
       frame=requestAnimationFrame(paint);
     }
   }
-  function emit(x,y,now,spark) {
+  function emit(x,y,now,spark,drift=rand(-12,12)) {
     if(particles.length>=80) particles.shift();
     particles.push({x,y,born:now,spark,life:rand(210,390),phase:rand(0,6.28),
       image:sprites[Math.floor(rand(0,3))],size:rand(.44,.95),
-      rise:spark?rand(27,58):rand(9,23),drift:rand(-12,12)});
+      rise:spark?rand(27,58):rand(9,23),drift});
+  }
+  function ignite(x,y) {
+    if(!enabled) return;
+    const now=performance.now();
+    for(let i=-2;i<=2;i++) {
+      emit(x+i*3,y,now,false,i*9);
+      emit(x,y,now,true,i*18+rand(-6,6));
+    }
+    if(!frame) frame=requestAnimationFrame(paint);
   }
   function move(e) {
     if(!e.isPrimary) return;
@@ -106,7 +115,7 @@ function createFlameTrail(canvas) {
     last={x,y,time:now};
     if(!frame) frame=requestAnimationFrame(paint);
   }
-  return function setTrail(on) {
+  function setTrail(on) {
     if(enabled===on) return;
     enabled=on;
     const action=on?'addEventListener':'removeEventListener';
@@ -116,5 +125,6 @@ function createFlameTrail(canvas) {
     document[action]('visibilitychange',reset);
     if(on) resize();
     else { reset(); canvas.width=canvas.height=1; }
-  };
+  }
+  return {setTrail,ignite};
 }

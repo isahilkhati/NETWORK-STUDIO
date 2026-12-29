@@ -66,9 +66,8 @@
     menu(false);
   }
   const touchTarget=$('laser');
-  const setTrail=createFlameTrail($('flame-trail'));
-  const pulse=$('laser-pulse');
-  let touchId=null, burst;
+  const {setTrail,ignite}=createFlameTrail($('flame-trail'));
+  let touchId=null;
   function releaseTouch() {
     if(touchId===null) return;
     touchId=null;
@@ -96,15 +95,7 @@
       document.addEventListener('pointerup',endTouch,true);
       document.addEventListener('pointercancel',endTouch,true);
     }
-    if(PacketEngine.isPaused) return;
-    // Anchor the flash to the click. The moving mouse is entirely browser-rendered.
-    burst?.cancel();
-    pulse.style.translate=`${e.clientX}px ${e.clientY}px`;
-    burst=pulse.animate([
-      {transform:'scale(.48) rotate(-22deg)',opacity:0},
-      {transform:'scale(.94) rotate(0deg)',opacity:1,offset:.22},
-      {transform:'scale(1.68) rotate(24deg)',opacity:0}
-    ],{duration:340,easing:'ease-out'});
+    ignite(e.clientX,e.clientY);
   }
   function point(on) {
     laser=on;
@@ -112,7 +103,6 @@
     document.documentElement.classList.toggle('laser-mode',on);
     setTrail(on&&!PacketEngine.isPaused);
     releaseTouch();
-    burst?.cancel();
     if(on) document.addEventListener('pointerdown',highlight,{capture:true,passive:true});
     else document.removeEventListener('pointerdown',highlight,true);
   }
@@ -120,7 +110,6 @@
   function motion() {
     const paused=PacketEngine.isPaused;
     setTrail(laser&&!paused);
-    if(paused) burst?.cancel();
     $('btn-pause-motion').setAttribute('aria-pressed',paused);
     $('btn-pause-motion').innerHTML=icon(paused?'M7 4v16l12-8Z':'M8 5v14M16 5v14')+(paused?'Resume':'Pause')+' motion';
     main.querySelectorAll('svg').forEach(svg=>paused?svg.pauseAnimations?.():svg.unpauseAnimations?.());
