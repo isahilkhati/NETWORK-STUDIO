@@ -1,230 +1,150 @@
-/**
- * DEV. SAHIL - NETWORKING STUDIO
- * Main Application Orchestrator & View Controller
- * Fully dynamic: every chapter has its own unique interactive lab and tailored reading content!
- */
-(function() {
-  const App = {
-    chapters: [],
-    currentView: 'overview', // 'overview' | 'chapter' | 'wireshark' | 'terminal'
-    currentChapterId: '01',
-    currentScreenIndex: 0,
+// The original five-stage roadmap, with chapter and lesson counts derived from the dataset.
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const main = $('content-container');
+  const app = $('app');
+  const mobile = matchMedia('(max-width: 900px)');
+  const search = $('global-search-input');
+  const chapters = window.NETWORKING_STUDIO_CHAPTERS;
+  const parts = [
+    [1, 6, 'Network foundations', 'Networks, devices, topologies and the OSI and TCP/IP models.', 'M12 8v5M5 16v-3h14v3M9 3h6v5H9zM2 16h6v5H2zM16 16h6v5h-6z'],
+    [7, 11, 'Addressing & routing', 'MAC and IP addresses, subnets, routing and address translation.', 'M8 6h9a4 4 0 0 1 0 8H7a3 3 0 0 0 0 6h9M14 17l3 3-3 3M8 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z'],
+    [12, 15, 'Transport & security', 'Ports, sockets, TCP connections, UDP and secure sessions with TLS.', 'M3 7h17l-4-4m4 4-4 4m5 6H4l4-4m-4 4 4 4'],
+    [16, 20, 'Application protocols', 'DNS, web requests, cookies, email, remote access and file transfers.', 'M2 4h20v16H2zM2 9h20M6 6.5h.1m3 0h.1M7 12l3 2.5L7 17m6 0h4'],
+    [21, 23, 'Network defence', 'Enterprise networks, firewalls, tunnels and packet analysis with Wireshark.', 'M12 2l9 4v6q-1 7-9 10-8-3-9-10V6zM8 12l3 3 5-6']
+  ].map(([start,end,title,desc,icon],i) => {
+    const list = chapters.slice(start-1,end);
+    return {id:i+1,title,desc,icon,list,count:list.reduce((n,c)=>n+c.screens.length,0)};
+  });
+  const num = n => String(n).padStart(2,'0');
+  const lesson = (ch, i=0) => `#/chapter/${ch.id}/${i+1}`;
+  const partUrl = p => `#/part/${p.id}`;
+  const icon = path => `<svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+  const arrow = icon('M4 12h16m-6-6 6 6-6 6');
+  const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  const rich = value => esc(value).replace(/`([^`\n]+)`/g,'<code>$1</code>');
+  const read = key => { try { return localStorage.getItem('sahil.studio.'+key); } catch { return null; } };
+  const save = (key,val) => { try { localStorage.setItem('sahil.studio.'+key,val); } catch {} };
+  const routes = new Map([['#/',{view:'overview',name:'Course overview'}],
+    ['#/terminal',{view:'terminal',name:'Terminal lab'}],['#/wireshark',{view:'wireshark',name:'Wireshark lab'}]]);
+  const sequence = [];
+  for (const part of parts) {
+    routes.set(partUrl(part),{view:'part',part,name:part.title});
+    for (const ch of part.list) ch.screens.forEach((screen,index)=>{
+      sequence.push(lesson(ch,index));
+      routes.set(lesson(ch,index),{view:'chapter',part,ch,index,screen,name:screen.title});
+    });
+  }
 
-    init: function() {
-      this.chapters = window.NETWORKING_STUDIO_CHAPTERS || [];
-      console.log(`[Dev. Sahil Studio] Loaded ${this.chapters.length} chapters.`);
-
-      this.renderSidebar();
-      this.attachGlobalListeners();
-      this.showOverview();
-    },
-
-    // -----------------------------------------------------------------
-    // SIDEBAR RENDERING
-    // -----------------------------------------------------------------
-    renderSidebar: function() {
-      const scrollEl = document.getElementById('sidebar-scroll-list');
-      const labelEl = document.getElementById('sidebar-curriculum-label');
-      const countEl = document.getElementById('sidebar-curriculum-count');
-      if (!scrollEl) return;
-
-      if (this.currentView === 'chapter') {
-        const ch = this.chapters.find(c => c.id === this.currentChapterId) || this.chapters[0];
-        if (labelEl) labelEl.textContent = `CH ${ch.id} SCREENS`;
-        if (countEl) countEl.textContent = ch.screens.length;
-
-        let html = '';
-        ch.screens.forEach((sc, idx) => {
-          const isActive = idx === this.currentScreenIndex;
-          html += `
-            <button class="chapter-item-btn ${isActive ? 'active' : ''}" data-screen-idx="${idx}">
-              <span class="chapter-item-num">${String(idx + 1).padStart(2, '0')}</span>
-              <span class="chapter-item-title">${sc.title}</span>
-            </button>
-          `;
-        });
-
-        html += `
-          <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border-subtle); display:flex; flex-direction:column; gap:6px;">
-            <button class="nav-link-btn" onclick="window.StudioApp.showOverview()">
-              <span>← Browse all chapters</span>
-            </button>
-          </div>
-        `;
-
-        scrollEl.innerHTML = html;
-
-        scrollEl.querySelectorAll('.chapter-item-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const sIdx = parseInt(btn.getAttribute('data-screen-idx'), 10);
-            this.openChapter(this.currentChapterId, sIdx);
-          });
-        });
-
-      } else {
-        if (labelEl) labelEl.textContent = 'COURSE CHAPTERS';
-        if (countEl) countEl.textContent = this.chapters.length;
-
-        const modules = {};
-        this.chapters.forEach(ch => {
-          const modName = ch.module || '01 / FOUNDATIONS';
-          if (!modules[modName]) modules[modName] = [];
-          modules[modName].push(ch);
-        });
-
-        let html = '';
-        for (const [modTitle, chList] of Object.entries(modules)) {
-          html += `
-            <div class="module-group">
-              <div class="module-header">${modTitle}</div>
-          `;
-          chList.forEach(ch => {
-            html += `
-              <button class="chapter-item-btn" data-ch-id="${ch.id}">
-                <span class="chapter-item-num">${ch.id}</span>
-                <span class="chapter-item-title">${ch.title}</span>
-              </button>
-            `;
-          });
-          html += `</div>`;
-        }
-
-        scrollEl.innerHTML = html;
-
-        scrollEl.querySelectorAll('.chapter-item-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const chId = btn.getAttribute('data-ch-id');
-            this.openChapter(chId, 0);
-          });
+  let route, current, focus=false, laser=false;
+  function menu(open) {
+    app.classList.toggle('menu-open',open);
+    $('main-wrapper').inert = mobile.matches && open;
+    $('sidebar').inert = mobile.matches ? !open : focus;
+    $('btn-toggle-sidebar').setAttribute('aria-expanded',!$('sidebar').inert);
+  }
+  function focusView(on) {
+    focus=on;
+    app.classList.toggle('focus-mode',on);
+    $('btn-focus-mode').setAttribute('aria-pressed',on);
+    $('btn-focus-mode').setAttribute('aria-label',on?'Exit focus view':'Focus view');
+    $('btn-focus-mode').querySelector('span').textContent=on?'Exit focus':'Focus view';
+    menu(false);
+  }
+  function point(on) {
+    laser=on;
+    $('btn-laser').setAttribute('aria-pressed',on);
+    $('laser').hidden=true;
+  }
+  function motion() {
+    const paused=PacketEngine.isPaused;
+    $('btn-pause-motion').setAttribute('aria-pressed',paused);
+    $('btn-pause-motion').innerHTML=icon(paused?'M7 4v16l12-8Z':'M8 5v14M16 5v14')+(paused?'Resume':'Pause')+' motion';
+    main.querySelectorAll('svg').forEach(svg=>paused?svg.pauseAnimations?.():svg.unpauseAnimations?.());
+  }
+  function sidebar() {
+    const {part,ch}=route;
+    const term=search.value.toLowerCase().trim();
+    const rows=[];
+    let label='Course parts';
+    if(term) {
+      label='Search results';
+      for(const c of chapters) {
+        if((c.title+' '+c.desc+' Chapter '+c.id).toLowerCase().includes(term)) rows.push([lesson(c),c.id,c.title]);
+        c.screens.forEach((s,i)=>{
+          if((s.title+' '+s.summary+' '+s.concept).toLowerCase().includes(term)) rows.push([lesson(c,i),c.id+'.'+(i+1),s.title]);
         });
       }
-    },
+      // Prioritise titles over incidental mentions in the lesson text.
+      const rank = ([,,title]) => {
+        const text = title.toLowerCase();
+        return text===term ? 0 : text.startsWith(term) ? 1 : text.includes(term) ? 2 : 3;
+      };
+      rows.sort((a,b)=>rank(a)-rank(b));
+    } else if(ch) {
+      label='Chapter '+ch.id+' / Lessons';
+      ch.screens.forEach((s,i)=>rows.push([lesson(ch,i),num(i+1),s.title]));
+    } else if(part) {
+      label='Part '+num(part.id)+' / Chapters';
+      part.list.forEach(c=>rows.push([lesson(c),c.id,c.title]));
+    } else {
+      parts.forEach(p=>rows.push([partUrl(p),num(p.id),p.title]));
+    }
+    $('nav-label').textContent=label;
+    $('nav-count').textContent=rows.length;
+    $('part-picker').value=part?partUrl(part):'#/';
+    const nav=$('sidebar-scroll-list');
+    nav.innerHTML=rows.map(([path,n,title])=>`<a class="row" href="${path}" ${path===current?'aria-current="page"':''}><span>${n}</span>${esc(title)}</a>`).join('')||'<p>No matching lessons.</p>';
+    if(ch&&!term) nav.innerHTML+=`<a class="return" href="${partUrl(part)}">← All chapters in Part ${part.id}</a>`;
+    nav.scrollTop=0;
+    nav.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'});
+    document.querySelectorAll('.tools a, .overview').forEach(a=>a.toggleAttribute('data-active',a.hash===current));
+  }
 
-    // -----------------------------------------------------------------
-    // COURSE OVERVIEW VIEW (WITH 5-STAGE ROADMAP FROM IMAGE 2)
-    // -----------------------------------------------------------------
-    showOverview: function() {
-      this.currentView = 'overview';
-      const container = document.getElementById('content-container');
-      const headline = document.getElementById('topbar-headline');
-      if (headline) {
-        headline.innerHTML = '<span class="headline-root-badge">DEV. SAHIL</span> <span class="headline-title">NETWORKING STUDIO // CYBERSECURITY FOUNDATION</span> <span class="headline-status-badge">ONLINE</span>';
-      }
-
-      this.renderSidebar();
-      const overviewBtn = document.getElementById('btn-nav-overview');
-      if (overviewBtn) overviewBtn.classList.add('active');
-
-      const stages = [
-        { num: 1, title: 'Build the map', range: 'Chapters 1 to 6', topics: 'Networks<br>layers<br>devices', startId: '01' },
-        { num: 2, title: 'Find the destination', range: 'Chapters 7 to 11', topics: 'MAC<br>IP<br>subnetting<br>routes', startId: '07' },
-        { num: 3, title: 'Make a connection', range: 'Chapters 12 to 15', topics: 'Ports<br>TCP<br>UDP<br>TLS', startId: '12' },
-        { num: 4, title: 'Speak the protocols', range: 'Chapters 16 to 20', topics: 'DNS<br>HTTP<br>mail<br>access', startId: '16' },
-        { num: 5, title: 'Observe and defend', range: 'Chapters 21 to 23', topics: 'Policy<br>tunnels<br>Wireshark', startId: '21' }
-      ];
-
-      let stagesHtml = '';
-      stages.forEach(st => {
-        stagesHtml += `
-          <div class="roadmap-stage-card" data-start="${st.startId}">
-            <div class="stage-number-circle">${st.num}</div>
-            <div class="stage-title">${st.title}</div>
-            <div class="stage-chapters-tag">${st.range}</div>
-            <div class="stage-topics-list">${st.topics}</div>
-          </div>
-        `;
-      });
-
-      let gridHtml = '';
-      this.chapters.forEach(ch => {
-        gridHtml += `
-          <div class="chapter-card" data-ch-id="${ch.id}">
-            <div>
-              <div class="chapter-card-top">
-                <div class="chapter-card-heading">
-                  <span class="chapter-num">${ch.id}</span>
-                  <span class="chapter-title">${ch.title}</span>
-                </div>
-                <span class="chapter-arrow">↗</span>
-              </div>
-              <div class="chapter-desc">${ch.desc}</div>
-            </div>
-            <div class="chapter-meta">
-              <span>${ch.screensCount} LESSON SCREENS</span>
-              <span>${ch.sourceRange}</span>
-            </div>
-          </div>
-        `;
-      });
-
-      container.innerHTML = `
-        <div class="overview-container">
-          <!-- 5-STAGE ROADMAP BOX (IMAGE 2) -->
-          <div class="roadmap-section-box">
-            <div class="roadmap-eyebrow-row">
-              <span class="roadmap-eyebrow">— YOUR ROUTE THROUGH THE STACK</span>
-              <span class="roadmap-badge-cyber">CYBERSECURITY FOCUSED</span>
-            </div>
-            <h1 class="roadmap-main-title">One connected learning path</h1>
-            <div class="roadmap-subhead">From first packet to practical evidence • 23 chapters. Five connected stages.</div>
-            
-            <div class="roadmap-stages-row">
-              ${stagesHtml}
-            </div>
-
-            <div class="roadmap-footer-caption">
-              The sequence builds the background needed to explain your own packet capture.
-            </div>
-          </div>
-
-          <!-- THE CHAPTERS HEADING -->
-          <div class="overview-header">
-            <div class="overview-header-left">
-              <h2 class="overview-title">The chapters</h2>
-              <p class="overview-subtitle">A complete sequence for learning and recording. Start anywhere, or follow it in order.</p>
-            </div>
-            <button class="jump-packet-inspection-link" id="btn-jump-wireshark">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"></circle>
-                <polyline points="12 6 12 12 16 14"></polyline>
-              </svg>
-              Jump to packet inspection
-            </button>
-          </div>
-
-          <div class="chapters-grid">
-            ${gridHtml}
-          </div>
+  function overview() {
+    const last=read('last');
+    const resume=routes.get(last)?.screen;
+    return `<section class="hero">
+      ${studioGlobe()}
+      <div class="hero-copy">
+        <div class="eyebrow">Networking course &nbsp;/&nbsp; Parts 01–05</div>
+        <h1>Networking Studio</h1>
+        <p>Follow a packet from your home Wi-Fi to the web. Explore ${chapters.length} chapters with interactive labs and short quizzes.</p>
+        <div class="buttons">
+          <a class="primary" href="${resume?last:sequence[0]}">${resume?'Resume lesson':'Start Part 1'} ${arrow}</a>
+          ${resume?`<a class="text-link" href="${sequence[0]}">Start from Part 1</a>`:''}
         </div>
-      `;
+      </div>
+    </section>
+    <section class="library" aria-label="Course parts">
+    ${parts.map(p=>`<article class="course-card">
+      <div class="card-top"><span class="eyebrow">Part ${num(p.id)}</span>${icon(p.icon)}</div>
+      <h2>${p.title}</h2>
+      <p>${p.list.length} chapters <span>·</span> ${p.count} interactive lessons</p>
+      <div class="buttons"><a class="primary" href="${lesson(p.list[0])}" aria-label="Open lessons in Part ${p.id}">Open lessons ${arrow}</a>
+      <a class="text-link" href="${partUrl(p)}" aria-label="View chapters in Part ${p.id}">View chapters</a></div>
+    </article>`).join('')}
+    <article class="course-card practice">
+      <div class="card-top"><span class="eyebrow">Practice</span>${icon('M3 4h18v16H3zM7 9l3 3-3 3m6 0h4')}</div>
+      <h2>Network labs</h2><p>Two standalone simulators</p>
+      <div class="buttons"><a class="quiet" href="#/terminal">Terminal ↗</a><a class="quiet" href="#/wireshark">Wireshark ↗</a></div>
+    </article>
+    </section>`;
+  }
+  function partView(p) {
+    return `<section class="heading"><div class="eyebrow">Part ${num(p.id)} / ${p.count} lessons</div>
+    <h1>${p.title}</h1><p>${p.desc}</p></section>
+    <section class="chapter-list">${p.list.map(c=>`<a href="${lesson(c)}">
+      <span class="eyebrow">Chapter ${c.id}</span><div><h2>${esc(c.title)}</h2><p>${esc(c.desc)}</p></div>
+      <small>${c.screens.length} lessons</small>${arrow}</a>`).join('')}</section>
+    ${p.id<parts.length?`<a class="quiet next-part" href="${partUrl(parts[p.id])}">Part ${p.id+1} · ${parts[p.id].title} ${arrow}</a>`:''}`;
+  }
 
-      container.querySelectorAll('.roadmap-stage-card').forEach(card => {
-        card.addEventListener('click', () => {
-          const startId = card.getAttribute('data-start');
-          this.openChapter(startId, 0);
-        });
-      });
-
-      container.querySelectorAll('.chapter-card').forEach(card => {
-        card.addEventListener('click', () => {
-          const chId = card.getAttribute('data-ch-id');
-          this.openChapter(chId, 0);
-        });
-      });
-
-      const jumpBtn = container.querySelector('#btn-jump-wireshark');
-      if (jumpBtn) {
-        jumpBtn.addEventListener('click', () => this.openWireshark());
-      }
-    },
-
-    // -----------------------------------------------------------------
-    // DYNAMIC 3-CARDS CONTENT GENERATOR FOR EVERY TOPIC
-    // -----------------------------------------------------------------
-    getThreeCards: function(chId, screen) {
+  // Preserve the chapter-specific Hinglish examples and original simulator bindings.
+  const content = {
+    getThreeCards: function(chId) {
       const num = parseInt(chId, 10);
-      const title = (screen.title || '').toLowerCase();
-
       // Custom tailored cards per chapter
       if (num === 1) {
         return {
@@ -342,406 +262,10 @@
         };
       }
     },
-
-    // -----------------------------------------------------------------
-    // LESSON VIEW: DYNAMIC PICTORIAL SIMULATOR + DEEP CONTENT
-    // -----------------------------------------------------------------
-    openChapter: function(chId, screenIdx = 0) {
-      this.currentView = 'chapter';
-      this.currentChapterId = chId;
-      this.currentScreenIndex = screenIdx;
-
-      const chapter = this.chapters.find(c => c.id === chId) || this.chapters[0];
-      const screens = chapter.screens || [];
-      const currentScreen = screens[screenIdx] || screens[0];
-
-      const headline = document.getElementById('topbar-headline');
-      if (headline) {
-        headline.innerHTML = `<span class="headline-root-badge">DEV. SAHIL</span> <span class="headline-title">CHAPTER ${chapter.id}: ${chapter.title.toUpperCase()}</span> <span class="headline-status-badge">LESSON ${screenIdx + 1}/${screens.length}</span>`;
-      }
-
-      this.renderSidebar();
-      const overviewBtn = document.getElementById('btn-nav-overview');
-      if (overviewBtn) overviewBtn.classList.remove('active');
-
-      const container = document.getElementById('content-container');
-
-      // Generate Stepper Dots
-      let dotsHtml = '';
-      screens.forEach((sc, idx) => {
-        dotsHtml += `
-          <button class="screen-dot-btn ${idx === screenIdx ? 'active' : ''}" data-idx="${idx}" title="Screen ${sc.screenNumber}: ${sc.title}">
-            ${sc.screenNumber}
-          </button>
-        `;
-      });
-
-      const currentChIdx = this.chapters.findIndex(c => c.id === chId);
-      const nextChapter = (currentChIdx >= 0 && currentChIdx < this.chapters.length - 1)
-        ? this.chapters[currentChIdx + 1]
-        : null;
-      const isLastScreen = screenIdx === screens.length - 1;
-
-      // Key Takeaways List
-      let takeawaysHtml = '';
-      (currentScreen.keyPoints || []).forEach(pt => {
-        takeawaysHtml += `<li>${pt}</li>`;
-      });
-
-      // Quiz options
-      const quiz = currentScreen.quiz || { question: "Verify knowledge", options: ["Option A", "Option B"], answer: 0, explanation: "" };
-      let quizOptionsHtml = '';
-      quiz.options.forEach((opt, optIdx) => {
-        quizOptionsHtml += `
-          <button class="quiz-option-btn" data-opt="${optIdx}">
-            <span class="quiz-option-index">${String.fromCharCode(65 + optIdx)}</span>
-            <span class="quiz-option-text">${opt}</span>
-            <span class="quiz-option-status-icon"></span>
-          </button>
-        `;
-      });
-
-      // Tailored 3 Cards for this specific screen
-      const cards = this.getThreeCards(chapter.id, currentScreen);
-
-      // Render the Full-Width Beautiful Lesson Layout
-      container.innerHTML = `
-        <div class="studio-container">
-          <!-- Top Sticky Nav -->
-          <div class="studio-top-nav">
-            <div class="studio-breadcrumbs">
-              <span class="breadcrumb-back" id="btn-studio-back">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <line x1="19" y1="12" x2="5" y2="12"></line>
-                  <polyline points="12 19 5 12 12 5"></polyline>
-                </svg>
-                Overview
-              </span>
-              <span class="breadcrumb-sep">/</span>
-              <span>Chapter ${chapter.id}</span>
-              <span class="breadcrumb-sep">/</span>
-              <span class="breadcrumb-current">Screen ${currentScreen.screenNumber} of ${screens.length}</span>
-            </div>
-
-            <div class="screen-stepper" id="studio-stepper-dots">
-              ${dotsHtml}
-            </div>
-          </div>
-
-          <!-- Main Lesson Content -->
-          <div class="lesson-full-content">
-            <!-- 1. Dedicated Interactive Visual Simulator for this Chapter (Shown on Lesson 1) -->
-            ${screenIdx === 0 ? `
-              <div id="lesson-interactive-lab-mount" style="display:block; margin-bottom:16px;"></div>
-            ` : `
-              <div class="lesson-concept-banner" style="background:#0c0e14; border:1px solid #1f242d; border-radius:10px; padding:16px 20px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center;">
-                <div style="display:flex; align-items:center; gap:14px;">
-                  <div style="width:36px; height:36px; border-radius:8px; background:rgba(230,57,70,0.15); border:1px solid rgba(230,57,70,0.4); display:flex; align-items:center; justify-content:center; color:#ef4444; font-family:var(--font-mono); font-weight:700; font-size:13px;">
-                    ${screenIdx + 1}
-                  </div>
-                  <div>
-                    <div style="font-size:10.5px; font-family:var(--font-mono); color:#94a3b8; text-transform:uppercase; letter-spacing:0.08em;">LESSON ${screenIdx + 1} FOCUS</div>
-                    <div style="font-size:15px; font-weight:700; color:#fff;">${currentScreen.title}</div>
-                  </div>
-                </div>
-                <button class="action-pill-btn" id="btn-toggle-lab-view" style="font-size:11px; padding:5px 12px; display:flex; align-items:center; gap:6px;">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                  <span id="txt-toggle-lab">Show Chapter ${chapter.id} Lab</span>
-                </button>
-              </div>
-              <div id="lesson-interactive-lab-mount" style="display:none; margin-bottom:16px;"></div>
-            `}
-
-            <!-- 2. BEGINNER-FRIENDLY CORE READING: THE IDEA & 3 CARDS -->
-            <div class="idea-section-box">
-              <div class="idea-badge">THE IDEA: ${currentScreen.title.toUpperCase()}</div>
-              <h2 class="idea-headline">${currentScreen.title}</h2>
-              <div class="idea-description-lead">
-                ${currentScreen.summary}
-              </div>
-
-              <!-- Tailored 3 Cards: Familiar action, Same foundation, Security question -->
-              <div class="idea-three-cards-row">
-                <div class="idea-card">
-                  <div class="idea-card-header">Familiar action (Real Life)</div>
-                  <div class="idea-card-content">
-                    ${cards.familiar}
-                  </div>
-                </div>
-
-                <div class="idea-card">
-                  <div class="idea-card-header">Same foundation (Engineering Core)</div>
-                  <div class="idea-card-content">
-                    ${cards.foundation}
-                  </div>
-                </div>
-
-                <div class="idea-card">
-                  <div class="idea-card-header" style="color:var(--accent-red-bright);">Security question (Cyber Threat)</div>
-                  <div class="idea-card-content">
-                    ${cards.security}
-                  </div>
-                </div>
-              </div>
-
-              <!-- Comprehensive In-Depth Theory -->
-              <div style="background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:8px; padding:20px; margin-top:8px;">
-                <h3 style="font-size:16px; color:#fff; margin-bottom:10px;">Deep Engineering Concept & How It Works</h3>
-                <div style="font-size:13.5px; line-height:1.75; color:#cbd5e1; white-space:pre-line;">
-                  ${currentScreen.concept}
-                </div>
-              </div>
-
-              <!-- Red Team (Offensive) vs Blue Team (Defensive) Cyber Lens -->
-              <div class="cyber-lens-grid" style="margin-top:10px;">
-                <div class="cyber-card offensive">
-                  <div class="cyber-card-header">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-                      <polyline points="2 17 12 22 22 17"></polyline>
-                      <polyline points="2 12 12 17 22 12"></polyline>
-                    </svg>
-                    Offensive Lens (Red Team Hacker Perspective)
-                  </div>
-                  <div class="cyber-card-content">
-                    ${currentScreen.cyberLens.offensive}
-                  </div>
-                </div>
-
-                <div class="cyber-card defensive">
-                  <div class="cyber-card-header">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                    </svg>
-                    Defensive Lens (Blue Team Security Analyst Perspective)
-                  </div>
-                  <div class="cyber-card-content">
-                    ${currentScreen.cyberLens.defensive}
-                  </div>
-                </div>
-              </div>
-
-              <!-- Key Takeaways -->
-              <div class="takeaways-card" style="margin-top:8px;">
-                <div class="takeaways-title">What Every Cybersecurity Student Must Remember</div>
-                <ul class="takeaways-list">
-                  ${takeawaysHtml}
-                </ul>
-              </div>
-            </div>
-
-            <!-- 3. Interactive Knowledge Verification Question (With Step-by-Step Explanation) -->
-            <div class="quiz-card" style="margin-top:10px;">
-              <div class="quiz-header">
-                <span class="quiz-badge">Practical Certification & Interview Question</span>
-                <span style="font-size:11px; color:#64748b; font-family:var(--font-mono);">CompTIA Network+ / Security+ / CEH Question</span>
-              </div>
-              <div class="quiz-question">${quiz.question}</div>
-              <div class="quiz-options" id="studio-quiz-options">
-                ${quizOptionsHtml}
-              </div>
-              <div class="quiz-explanation-box" id="studio-quiz-explanation"></div>
-            </div>
-
-            <!-- 4. Seamless Curriculum Progression: Advance to Next Chapter Card -->
-            ${nextChapter ? `
-              <div class="advance-chapter-card" id="card-advance-next-ch">
-                <div class="advance-card-left">
-                  <div class="advance-card-badge">
-                    <span>Up Next in Curriculum</span>
-                    <span>•</span>
-                    <span>Chapter ${nextChapter.id}</span>
-                  </div>
-                  <div class="advance-card-title">${nextChapter.title}</div>
-                  <div class="advance-card-desc">${nextChapter.desc}</div>
-                </div>
-                <button class="advance-card-action-btn" id="btn-advance-card-trigger">
-                  <span>Start Chapter ${nextChapter.id}</span>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                    <polyline points="12 5 19 12 12 19"></polyline>
-                  </svg>
-                </button>
-              </div>
-            ` : `
-              <div class="advance-chapter-card" id="card-advance-next-ch">
-                <div class="advance-card-left">
-                  <div class="advance-card-badge" style="color:#10b981;">
-                    <span>Course Complete</span>
-                    <span>•</span>
-                    <span>Capstone Dissector</span>
-                  </div>
-                  <div class="advance-card-title">Live Wireshark Dissector & Packet Inspector</div>
-                  <div class="advance-card-desc">Inspect real PCAP packets across L2 Ethernet, L3 IPv4, L4 TCP/UDP, and L7 Application layers.</div>
-                </div>
-                <button class="advance-card-action-btn" id="btn-advance-card-trigger" style="background:#10b981;">
-                  <span>Launch Wireshark →</span>
-                </button>
-              </div>
-            `}
-          </div>
-
-          <!-- Bottom Sticky Screen Navigation Controls -->
-          <div class="studio-bottom-nav">
-            <button class="action-pill-btn" id="btn-screen-prev" ${screenIdx === 0 ? 'disabled style="opacity:0.4"' : ''}>
-              ← Previous Screen [←]
-            </button>
-            <span class="screen-counter-text">Screen ${screenIdx + 1} of ${screens.length} • Global Source ${currentScreen.globalSource} of 114</span>
-            ${isLastScreen ? (
-              nextChapter ? `
-                <button class="action-pill-btn primary" id="btn-screen-next">
-                  Next Chapter: Ch ${nextChapter.id} →
-                </button>
-              ` : `
-                <button class="action-pill-btn primary" id="btn-screen-next" style="background:#10b981;">
-                  Launch Wireshark →
-                </button>
-              `
-            ) : `
-              <button class="action-pill-btn primary" id="btn-screen-next">
-                Next Screen [→] →
-              </button>
-            `}
-          </div>
-        </div>
-      `;
-
-      // 1. Mount the simulator on Screen 1, or wire toggle button on subsequent screens
-      if (screenIdx === 0) {
-        this.mountChapterSimulator(chapter.id, 0);
-      } else {
-        const toggleLabBtn = container.querySelector('#btn-toggle-lab-view');
-        const labMount = container.querySelector('#lesson-interactive-lab-mount');
-        const txtToggle = container.querySelector('#txt-toggle-lab');
-        if (toggleLabBtn && labMount) {
-          let isLabOpen = false;
-          toggleLabBtn.addEventListener('click', () => {
-            isLabOpen = !isLabOpen;
-            if (isLabOpen) {
-              labMount.style.display = 'block';
-              if (txtToggle) txtToggle.textContent = `Hide Chapter ${chapter.id} Lab`;
-              toggleLabBtn.classList.add('active');
-              this.mountChapterSimulator(chapter.id, screenIdx);
-            } else {
-              labMount.style.display = 'none';
-              if (txtToggle) txtToggle.textContent = `Show Chapter ${chapter.id} Lab`;
-              toggleLabBtn.classList.remove('active');
-            }
-          });
-        }
-      }
-
-      // Attach Listeners
-      const backBtn = container.querySelector('#btn-studio-back');
-      if (backBtn) backBtn.addEventListener('click', () => this.showOverview());
-
-      container.querySelectorAll('.screen-dot-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const targetIdx = parseInt(btn.getAttribute('data-idx'), 10);
-          this.openChapter(chId, targetIdx);
-        });
-      });
-
-      const prevBtn = container.querySelector('#btn-screen-prev');
-      const nextBtn = container.querySelector('#btn-screen-next');
-      if (prevBtn && screenIdx > 0) {
-        prevBtn.addEventListener('click', () => this.openChapter(chId, screenIdx - 1));
-      }
-      if (nextBtn) {
-        if (!isLastScreen) {
-          nextBtn.addEventListener('click', () => this.openChapter(chId, screenIdx + 1));
-        } else if (nextChapter) {
-          nextBtn.addEventListener('click', () => this.openChapter(nextChapter.id, 0));
-        } else {
-          nextBtn.addEventListener('click', () => this.openWireshark());
-        }
-      }
-
-      const advanceCardBtn = container.querySelector('#btn-advance-card-trigger');
-      if (advanceCardBtn) {
-        if (nextChapter) {
-          advanceCardBtn.addEventListener('click', () => this.openChapter(nextChapter.id, 0));
-        } else {
-          advanceCardBtn.addEventListener('click', () => this.openWireshark());
-        }
-      }
-
-      // Interactive Quiz Answer Handling with Instant Red/Green and Retry
-      const optBtns = container.querySelectorAll('.quiz-option-btn');
-      const expBox = container.querySelector('#studio-quiz-explanation');
-
-      const resetQuiz = () => {
-        optBtns.forEach(b => {
-          b.classList.remove('correct', 'wrong', 'disabled', 'dimmed');
-        });
-        if (expBox) {
-          expBox.className = 'quiz-explanation-box';
-          expBox.innerHTML = '';
-        }
-      };
-
-      optBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-          const selected = parseInt(btn.getAttribute('data-opt'), 10);
-          const isCorrect = selected === quiz.answer;
-
-          // Disable and dim all options
-          optBtns.forEach((b, idx) => {
-            b.classList.add('disabled');
-            if (idx !== selected && idx !== quiz.answer) {
-              b.classList.add('dimmed');
-            }
-          });
-
-          if (isCorrect) {
-            btn.classList.add('correct');
-            if (expBox) {
-              expBox.className = 'quiz-explanation-box show correct';
-              expBox.innerHTML = `
-                <div style="font-weight:700; font-size:14px; color:#10b981; margin-bottom:6px; display:flex; align-items:center; gap:6px;">
-                  <span>✓</span> Correct Answer!
-                </div>
-                <div style="color:#e2e8f0; line-height:1.6;">${quiz.explanation}</div>
-                <button class="quiz-reset-btn" id="btn-reset-quiz">↺ Retry Question</button>
-              `;
-              const resetBtn = expBox.querySelector('#btn-reset-quiz');
-              if (resetBtn) resetBtn.addEventListener('click', resetQuiz);
-            }
-          } else {
-            btn.classList.add('wrong');
-            // Highlight the true correct option in green
-            if (optBtns[quiz.answer]) {
-              optBtns[quiz.answer].classList.add('correct');
-            }
-            if (expBox) {
-              expBox.className = 'quiz-explanation-box show wrong';
-              expBox.innerHTML = `
-                <div style="font-weight:700; font-size:14px; color:#ef4444; margin-bottom:6px; display:flex; align-items:center; gap:6px;">
-                  <span>✕</span> Incorrect Answer
-                </div>
-                <div style="color:#e2e8f0; line-height:1.6;">
-                  <strong style="color:#10b981;">Correct Option was:</strong> ${String.fromCharCode(65 + quiz.answer)}. ${quiz.options[quiz.answer]}<br>
-                  <span style="display:inline-block; margin-top:6px;">${quiz.explanation}</span>
-                </div>
-                <button class="quiz-reset-btn" id="btn-reset-quiz">↺ Try Again</button>
-              `;
-              const resetBtn = expBox.querySelector('#btn-reset-quiz');
-              if (resetBtn) resetBtn.addEventListener('click', resetQuiz);
-            }
-          }
-        });
-      });
-    },
-
-    // -----------------------------------------------------------------
-    // MOUNT CUSTOM DEDICATED SIMULATOR FOR EACH CHAPTER
-    // -----------------------------------------------------------------
     mountChapterSimulator: function(chId, screenIdx) {
       const mount = document.getElementById('lesson-interactive-lab-mount');
       if (!mount) return;
-
       const num = parseInt(chId, 10);
-
       if (num === 1) {
         // Chapter 1: Home Network Lab & Port/Bandwidth Experimenter (Images 1, 2, 3)
         if (window.InteractiveNetworkLab) {
@@ -809,204 +333,189 @@
         window.ChapterSimulators.renderDeviceWorkingLab(mount);
       }
     },
-
-    // -----------------------------------------------------------------
-    // DEDICATED FULL-SCREEN TERMINAL & WIRESHARK VIEWS
-    // -----------------------------------------------------------------
-    openWireshark: function() {
-      this.currentView = 'wireshark';
-      const container = document.getElementById('content-container');
-      const headline = document.getElementById('topbar-headline');
-      if (headline) {
-        headline.innerHTML = '<span class="headline-root-badge">DEV. SAHIL</span> <span class="headline-title">WIRESHARK 3-PANE PCAP PACKET DISSECTOR</span> <span class="headline-status-badge">LIVE LAB</span>';
-      }
-
-      this.renderSidebar();
-      document.querySelectorAll('.chapter-item-btn').forEach(b => b.classList.remove('active'));
-      const wsBtn = document.getElementById('btn-nav-wireshark');
-      if (wsBtn) wsBtn.classList.add('active');
-
-      window.WiresharkSimulator.render(container);
-    },
-
-    openTerminal: function() {
-      this.currentView = 'terminal';
-      const container = document.getElementById('content-container');
-      const headline = document.getElementById('topbar-headline');
-      if (headline) {
-        headline.innerHTML = '<span class="headline-root-badge">DEV. SAHIL</span> <span class="headline-title">CYBER DIAGNOSTIC COMMAND TERMINAL</span> <span class="headline-status-badge">TERMINAL</span>';
-      }
-
-      this.renderSidebar();
-      document.querySelectorAll('.chapter-item-btn').forEach(b => b.classList.remove('active'));
-      const termBtn = document.getElementById('btn-nav-terminal');
-      if (termBtn) termBtn.classList.add('active');
-
-      container.innerHTML = `
-        <div style="padding: 30px; max-width: 1100px; margin: 0 auto; height: 100%; display: flex; flex-direction: column;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
-            <div>
-              <h2 style="font-size:22px; color:#fff;">Cyber Network Command Terminal</h2>
-              <p style="color: var(--text-muted); font-size:13px;">Execute live simulated diagnostic commands: ping, traceroute, nmap, netstat, arp, dig, curl.</p>
-            </div>
-            <button class="action-pill-btn" onclick="window.StudioApp.showOverview()">
-              Back to Course
-            </button>
-          </div>
-          <div style="flex: 1; min-height: 420px;" id="terminal-view-mount"></div>
-        </div>
-      `;
-
-      window.TerminalSimulator.render(document.getElementById('terminal-view-mount'));
-    },
-
-    // -----------------------------------------------------------------
-    // GLOBAL LISTENERS & SHORTCUTS
-    // -----------------------------------------------------------------
-    attachGlobalListeners: function() {
-      const btnToggle = document.getElementById('btn-toggle-sidebar');
-      if (btnToggle) {
-        btnToggle.addEventListener('click', () => {
-          document.getElementById('app').classList.toggle('focus-mode');
-        });
-      }
-
-      const btnFocus = document.getElementById('btn-focus-mode');
-      if (btnFocus) {
-        btnFocus.addEventListener('click', () => {
-          document.getElementById('app').classList.toggle('focus-mode');
-        });
-      }
-
-      const btnPause = document.getElementById('btn-pause-motion');
-      if (btnPause) {
-        btnPause.addEventListener('click', () => {
-          window.PacketEngine.togglePause();
-        });
-      }
-
-      const btnGuide = document.getElementById('btn-recording-guide');
-      const guideModal = document.getElementById('recording-guide-modal');
-      const guideClose = document.getElementById('guide-modal-close');
-      if (btnGuide && guideModal) {
-        btnGuide.addEventListener('click', () => guideModal.classList.add('active'));
-      }
-      if (guideClose && guideModal) {
-        guideClose.addEventListener('click', () => guideModal.classList.remove('active'));
-      }
-
-      const overviewBtn = document.getElementById('btn-nav-overview');
-      if (overviewBtn) {
-        overviewBtn.addEventListener('click', () => this.showOverview());
-      }
-
-      const searchTrigger = document.getElementById('search-trigger-btn');
-      const searchModal = document.getElementById('search-modal');
-      const searchClose = document.getElementById('search-modal-close');
-      const searchInput = document.getElementById('global-search-input');
-
-      const openSearch = () => {
-        if (searchModal) {
-          searchModal.classList.add('active');
-          if (searchInput) {
-            searchInput.value = '';
-            searchInput.focus();
-            this.handleSearch('');
-          }
-        }
-      };
-
-      if (searchTrigger) searchTrigger.addEventListener('click', openSearch);
-      if (searchClose && searchModal) {
-        searchClose.addEventListener('click', () => searchModal.classList.remove('active'));
-      }
-
-      if (searchInput) {
-        searchInput.addEventListener('input', (e) => this.handleSearch(e.target.value));
-      }
-
-      window.addEventListener('keydown', (e) => {
-        if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
-          e.preventDefault();
-          openSearch();
-        }
-        if ((e.key === 'f' || e.key === 'F') && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
-          document.getElementById('app').classList.toggle('focus-mode');
-        }
-        if (e.key === 'Escape') {
-          document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active'));
-        }
-        if (this.currentView === 'chapter' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
-          const chIdx = this.chapters.findIndex(c => c.id === this.currentChapterId);
-          const ch = chIdx >= 0 ? this.chapters[chIdx] : null;
-          if (ch && ch.screens) {
-            if (e.key === 'ArrowLeft' && this.currentScreenIndex > 0) {
-              this.openChapter(this.currentChapterId, this.currentScreenIndex - 1);
-            } else if (e.key === 'ArrowRight') {
-              if (this.currentScreenIndex < ch.screens.length - 1) {
-                this.openChapter(this.currentChapterId, this.currentScreenIndex + 1);
-              } else if (chIdx < this.chapters.length - 1) {
-                this.openChapter(this.chapters[chIdx + 1].id, 0);
-              }
-            }
-          }
-        }
-      });
-    },
-
-    handleSearch: function(query) {
-      const resultsContainer = document.getElementById('search-results-list');
-      if (!resultsContainer) return;
-
-      const q = query.trim().toLowerCase();
-      if (!q) {
-        resultsContainer.innerHTML = '<div style="color:var(--text-muted); font-size:12px; padding:10px 0;">Type any networking term, protocol, or attack (e.g. TCP, ARP, DNS, CIDR, SYN, MITM)...</div>';
-        return;
-      }
-
-      const matches = [];
-      this.chapters.forEach(ch => {
-        if (ch.title.toLowerCase().includes(q) || ch.desc.toLowerCase().includes(q)) {
-          matches.push({ type: 'Chapter', chId: ch.id, title: `Chapter ${ch.id}: ${ch.title}`, desc: ch.desc, screenIdx: 0 });
-        }
-        (ch.screens || []).forEach((sc, sIdx) => {
-          if (sc.title.toLowerCase().includes(q) || sc.summary.toLowerCase().includes(q) || sc.concept.toLowerCase().includes(q)) {
-            matches.push({ type: 'Screen', chId: ch.id, title: `[Ch ${ch.id}] ${sc.title}`, desc: sc.summary, screenIdx: sIdx });
-          }
-        });
-      });
-
-      if (matches.length === 0) {
-        resultsContainer.innerHTML = `<div style="color:var(--text-muted); font-size:12px; padding:10px 0;">No results matching "${query}".</div>`;
-        return;
-      }
-
-      let html = '';
-      matches.slice(0, 10).forEach(m => {
-        html += `
-          <div class="search-result-row" data-chid="${m.chId}" data-sidx="${m.screenIdx}" style="padding:10px; border-bottom:1px solid var(--border-subtle); cursor:pointer; border-radius:6px;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-weight:600; color:#fff; font-size:13px;">${m.title}</span>
-              <span style="font-size:10px; font-family:var(--font-mono); color:var(--accent-red);">${m.type}</span>
-            </div>
-            <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">${m.desc.substring(0, 90)}...</div>
-          </div>
-        `;
-      });
-
-      resultsContainer.innerHTML = html;
-
-      resultsContainer.querySelectorAll('.search-result-row').forEach(row => {
-        row.addEventListener('click', () => {
-          const chId = row.getAttribute('data-chid');
-          const sIdx = parseInt(row.getAttribute('data-sidx'), 10);
-          document.getElementById('search-modal').classList.remove('active');
-          this.openChapter(chId, sIdx);
-        });
-      });
-    }
   };
 
-  window.addEventListener('DOMContentLoaded', () => App.init());
-  window.StudioApp = App;
+  function lessonView({part,ch,index,screen:s}) {
+    const cards=content.getThreeCards(ch.id);
+    const step=sequence.indexOf(current);
+    const next=routes.get(sequence[step+1]);
+    const q=s.quiz;
+    return `<section class="heading">
+      <a class="eyebrow" href="${partUrl(part)}">${part.title} / Chapter ${ch.id}</a>
+      <h1>${esc(ch.title)}</h1><p>${esc(ch.desc)}</p>
+    </section>
+    <article class="lesson">
+      <header><label for="lesson-picker">Lesson ${index+1} of ${ch.screens.length}</label>
+        <select id="lesson-picker">${ch.screens.map((s,i)=>`<option value="${lesson(ch,i)}" ${i===index?'selected':''}>${i+1}. ${esc(s.title)}</option>`).join('')}</select>
+      </header>
+      <div class="reading">
+        <div class="lesson-title"><div class="eyebrow">The idea</div><h2>${esc(s.title)}</h2>
+          <p>${rich(s.summary)}</p></div>
+        <details class="experiment" ${index===0?'open':''}>
+          <summary>Interactive chapter lab</summary>
+          <div id="lesson-interactive-lab-mount"></div>
+        </details>
+        <section class="examples">${[['Everyday example',cards.familiar],['How it works',cards.foundation],['Security question',cards.security]].map(([title,body])=>`<div><h3>${title}</h3><p lang="hi-Latn">${rich(body)}</p></div>`).join('')}</section>
+        <section class="concept"><h3>Inside the network</h3><p>${rich(s.concept)}</p></section>
+        <section class="lenses">
+          <div><h3>Red team perspective</h3><p>${rich(s.cyberLens.offensive)}</p></div>
+          <div><h3>Blue team perspective</h3><p>${rich(s.cyberLens.defensive)}</p></div>
+        </section>
+        <section class="takeaways"><h3>Key takeaways</h3><ul>${s.keyPoints.map(pt=>`<li>${rich(pt)}</li>`).join('')}</ul></section>
+        <section class="quiz"><div class="eyebrow">Knowledge check</div>
+          <h3>${rich(q.question)}</h3>
+          <div id="studio-quiz-options">${q.options.map((o,i)=>`<button class="quiz-option-btn"><b>${String.fromCharCode(65+i)}</b>${esc(o)}</button>`).join('')}</div>
+          <div role="status" id="feedback"></div>
+        </section>
+      </div>
+      <footer class="lesson-controls">
+        ${step?`<a class="quiet" id="btn-screen-prev" href="${sequence[step-1]}">← Previous</a>`:`<a class="quiet" href="${partUrl(part)}">← Chapters</a>`}
+        <span>Lesson ${step+1} of ${sequence.length}</span>
+        <a class="primary" id="btn-screen-next" href="${sequence[step+1]||'#/wireshark'}">${!next?'Wireshark lab':next.ch===ch?'Next lesson':'Next chapter'} ${arrow}</a>
+      </footer>
+    </article>`;
+  }
+
+  function setupLesson() {
+    const {ch,index,screen}=route;
+    save('last',current);
+    $('lesson-picker').onchange=e=>location.hash=e.target.value;
+    const details=main.querySelector('.experiment');
+    const mount=$('lesson-interactive-lab-mount');
+    function loadLab() {
+      if(!details.open || mount.hasChildNodes() || !mount.isConnected) return;
+      content.mountChapterSimulator(ch.id,index);
+      // Keep the native SVG interactive and pan only its viewport on narrow screens.
+      for(const diagram of mount.querySelectorAll('.lab-diagram-card > svg, #topo-svg-mount')) {
+        const scroller=document.createElement('div');
+        scroller.className='diagram-scroll';
+        scroller.tabIndex=0;
+        scroller.setAttribute('aria-label','Network diagram');
+        diagram.before(scroller);
+        scroller.append(diagram);
+      }
+      motion();
+    }
+    details.ontoggle=loadLab;
+    loadLab();
+    const buttons=Array.from($('studio-quiz-options').children);
+    const q=screen.quiz;
+    buttons.forEach((button,i)=>button.onclick=()=>{
+      const correct=i===q.answer;
+      buttons.forEach(b=>b.disabled=true);
+      if(!correct) button.classList.add('wrong');
+      buttons[q.answer].classList.add('correct');
+      const feedback=$('feedback');
+      feedback.innerHTML=`<h3>${correct?'Correct!':'The correct answer is '+String.fromCharCode(65+q.answer)+'.'}</h3>
+        <p>${rich(q.explanation)}</p><button class="quiet" id="retry">Try again</button>`;
+      $('retry').onclick=()=>{
+        buttons.forEach(b=>{ b.disabled=false; b.classList.remove('correct','wrong'); });
+        feedback.replaceChildren();
+        buttons[0].focus();
+      };
+      feedback.scrollIntoView({block:'nearest'});
+    });
+  }
+
+  function render() {
+    current=routes.has(location.hash)?location.hash:'#/';
+    route=routes.get(current);
+    const {view,part,ch,name}=route;
+    search.value='';
+    menu(false);
+    sidebar();
+    document.title=name+' · Networking Studio';
+    $('topbar-headline').innerHTML=`<a href="#/">Course overview</a>`+
+      (ch?`<a href="${partUrl(part)}">Part ${part.id}</a><span>Chapter ${ch.id}</span>`:
+       view==='overview'?'':`<span>${part?'Part '+part.id:name}</span>`);
+    if(view==='overview' && focus) focusView(false);
+    $('btn-focus-mode').hidden=view==='overview';
+    let page;
+    if(view==='overview') page=overview();
+    else if(view==='part') page=partView(part);
+    else if(view==='chapter') page=lessonView(route);
+    else page=`<section class="heading"><div class="eyebrow">Practice / Simulation</div><h1>${name}</h1>
+      <p>${view==='terminal'?'Choose a command or type help in the simulated terminal.':'Choose a sample capture, then select a packet to inspect its layers and bytes.'}</p></section><div id="tool-mount"></div>`;
+    main.innerHTML=`<div class="page">${page}<footer class="page-end"><span>Dev. Sahil / Networking Studio</span>
+      <button id="shortcuts">Keyboard shortcuts</button></footer></div>`;
+    $('shortcuts').onclick=guide;
+    if(view==='chapter') setupLesson();
+    if(view==='terminal') TerminalSimulator.render($('tool-mount'));
+    if(view==='wireshark') WiresharkSimulator.render($('tool-mount'));
+    motion();
+    main.scrollTop=0;
+    main.focus({preventScroll:true});
+  }
+
+  function guide() { point(false); $('guide').showModal(); }
+  function toggleFocus() {
+    focusView(!focus);
+    $('btn-focus-mode').hidden=route.view==='overview'&&!focus;
+  }
+  function clearSearch() { search.value=''; sidebar(); }
+  function hideMenu() { menu(false); main.focus({preventScroll:true}); }
+  function openMenu() { menu(true); $('close-menu').focus(); }
+  $('btn-toggle-sidebar').onclick=()=>mobile.matches?openMenu():toggleFocus();
+  $('scrim').onclick=$('close-menu').onclick=hideMenu;
+  $('btn-focus-mode').onclick=toggleFocus;
+  $('btn-recording-guide').onclick=guide;
+  $('btn-pause-motion').onclick=()=>{ save('paused',PacketEngine.togglePause()); motion(); };
+  $('btn-laser').onclick=()=>point(!laser);
+  $('part-picker').innerHTML='<option value="#/">All parts</option>'+parts.map(p=>`<option value="${partUrl(p)}">Part ${p.id} · ${p.title}</option>`).join('');
+  $('part-picker').onchange=e=>location.hash=e.target.value;
+  search.oninput=sidebar;
+  search.onkeydown=e=>{
+    if(e.key==='Enter') $('sidebar-scroll-list').querySelector('a')?.click();
+    if(e.key==='ArrowDown') { e.preventDefault(); $('sidebar-scroll-list').querySelector('a')?.focus(); }
+  };
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a');
+    if(a&&a.hash===current) {e.preventDefault();clearSearch();hideMenu();main.scrollTop=0;}
+  });
+  document.addEventListener('pointermove',e=>{
+    if(!laser) return;
+    const dot=$('laser');
+    dot.hidden=false;
+    dot.style.transform=`translate3d(${e.clientX}px,${e.clientY}px,0)`;
+  });
+  document.documentElement.onpointerleave=()=>{ $('laser').hidden=true; };
+  document.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented||$('guide').open) return;
+    const stream=$('ws-stream-modal');
+    if(stream?.classList.contains('active')) {
+      if(e.key==='Escape') $('ws-modal-close').click();
+      return;
+    }
+    if(e.key==='Escape') {
+      if(search.value) clearSearch();
+      else if(app.classList.contains('menu-open')) hideMenu();
+      else if(laser) point(false);
+      else if(focus) toggleFocus();
+      else e.target.blur();
+      return;
+    }
+    if(e.target.matches('input,textarea,select,[contenteditable]')) return;
+    if(app.classList.contains('menu-open') && e.key.toLowerCase()==='f') return;
+    switch(e.key.toLowerCase()) {
+      case '/':
+        e.preventDefault();
+        if(focus) toggleFocus();
+        if(mobile.matches) menu(true);
+        search.focus();search.select();break;
+      case '?': guide();break;
+      case 'p': point(!laser);break;
+      case 'f': toggleFocus();break;
+      case 'arrowleft':
+      case 'arrowright': {
+        if(!route.ch || app.classList.contains('menu-open') || e.target.closest('.diagram-scroll')) return;
+        const path=sequence[sequence.indexOf(current)+(e.key==='ArrowRight'?1:-1)];
+        if(path) { e.preventDefault(); location.hash=path; }
+      }
+    }
+  });
+  mobile.addEventListener('change',()=>focusView(false));
+  window.addEventListener('hashchange',render);
+  const paused=read('paused');
+  if(paused==='true'||(paused===null&&matchMedia('(prefers-reduced-motion: reduce)').matches)) PacketEngine.togglePause();
+  render();
 })();

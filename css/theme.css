@@ -1,22 +1,18 @@
-/* =====================================================================
-   DEV. SAHIL - NETWORKING STUDIO THEME
-   Deep cyberpunk dark palette with crimson accents matching screenshots
-   ===================================================================== */
-
+@font-face { font-family: Inter; src: url('../assets/fonts/InterVariable.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 :root {
-  --bg-primary: #090a0c;
-  --bg-secondary: #0f1013;
-  --bg-card: #131518;
+  --bg-primary: #09090b;
+  --bg-secondary: #0e0e11;
+  --bg-card: #141417;
   --bg-card-hover: #181b20;
   --bg-elevated: #1a1d22;
   --bg-input: #101215;
 
-  --border-subtle: #1e2228;
-  --border-medium: #272c34;
+  --border-subtle: #2d2d33;
+  --border-medium: #36363e;
   --border-active: #3b424f;
 
   --accent-red: #e63946;
-  --accent-red-bright: #ff3b3b;
+  --accent-red-bright: #ff6872;
   --accent-red-glow: rgba(230, 57, 70, 0.25);
   --accent-red-subtle: rgba(230, 57, 70, 0.1);
 
@@ -27,15 +23,15 @@
   --accent-blue: #3a86ff;
 
   --text-primary: #f3f4f6;
-  --text-secondary: #9da3af;
-  --text-muted: #626875;
+  --text-secondary: #bbbcc6;
+  --text-muted: #a0a0ad;
   --text-code: #e2e8f0;
 
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
 
-  --sidebar-width: 320px;
-  --header-height: 60px;
+  --sidebar-width: 270px;
+  --header-height: 72px;
   --transition-fast: 0.15s ease;
   --transition-medium: 0.25s ease;
 }
@@ -52,7 +48,7 @@ html, body {
   background-color: var(--bg-primary);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
@@ -99,14 +95,4 @@ input, select, textarea {
   color: inherit;
 }
 
-/* Red arrow badge used in chapter cards */
-.arrow-up-right {
-  display: inline-block;
-  color: var(--accent-red);
-  font-weight: 500;
-  transition: transform var(--transition-fast);
-}
-
-.mono {
-  font-family: var(--font-mono);
-}
+.mono { font-family: var(--font-mono); }

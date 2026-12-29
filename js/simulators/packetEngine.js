@@ -10,33 +10,7 @@
 
     togglePause: function() {
       this.isPaused = !this.isPaused;
-      const appEl = document.getElementById('app');
-      const pauseBtn = document.getElementById('btn-pause-motion');
-      
-      if (this.isPaused) {
-        appEl.classList.add('motion-paused');
-        if (pauseBtn) {
-          pauseBtn.classList.add('active-state');
-          pauseBtn.innerHTML = `
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polygon points="5 3 19 12 5 21 5 3"></polygon>
-            </svg>
-            Resume motion
-          `;
-        }
-      } else {
-        appEl.classList.remove('motion-paused');
-        if (pauseBtn) {
-          pauseBtn.classList.remove('active-state');
-          pauseBtn.innerHTML = `
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="6" y="4" width="4" height="16"></rect>
-              <rect x="14" y="4" width="4" height="16"></rect>
-            </svg>
-            Pause motion
-          `;
-        }
-      }
+      document.getElementById('app').classList.toggle('motion-paused', this.isPaused);
       return this.isPaused;
     },
 

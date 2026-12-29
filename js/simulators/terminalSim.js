@@ -19,8 +19,8 @@
               <span class="terminal-dot yellow"></span>
               <span class="terminal-dot green"></span>
             </div>
-            <span class="terminal-title">bash — kali@dev-sahil-studio:~ (Live Simulated Network Shell)</span>
-            <span style="font-size:10px; color:#64748b; font-family:var(--font-mono);">Interactive Terminal Ready</span>
+            <span class="terminal-title">bash · dev-sahil-studio</span>
+            <span style="font-size:10px; color:#64748b; font-family:var(--font-mono);">Simulation</span>
           </div>
 
           <!-- Quick Clickable Command Chips -->
@@ -37,20 +37,13 @@
           </div>
 
           <div class="terminal-body" id="term-body" style="height:340px;">
-            <div class="terminal-line" style="color:#00f0ff; font-weight:700;">
-              ╔════════════════════════════════════════════════════════════════╗
-              ║ DEV. SAHIL NETWORKING STUDIO — INTERACTIVE CYBER SANDBOX       ║
-              ║ Type commands or click the Quick Run buttons above!            ║
-              ╚════════════════════════════════════════════════════════════════╝
-            </div>
-            <div class="terminal-line" style="color:#94a3b8;">
-              System: Linux 6.5.0-kali3-amd64 #1 SMP PREEMPT_DYNAMIC x86_64
-              Default Gateway: 192.168.1.1 | Local Interface: eth0 (192.168.1.50)
-              Type 'help' for full command manual.
-            </div>
+            <div class="terminal-intro">Dev. Sahil / Networking Studio</div>
+            <div class="terminal-line output">Local interface   eth0 (192.168.1.50)
+Default gateway   192.168.1.1</div>
+            <div class="terminal-line">Type 'help' to list commands.</div>
             <div class="terminal-input-row">
               <span class="terminal-prompt">kali@dev-sahil:~$</span>
-              <input type="text" id="term-input" class="terminal-input" autocomplete="off" spellcheck="false">
+              <input type="text" id="term-input" aria-label="Terminal command" class="terminal-input" autocomplete="off" spellcheck="false">
             </div>
           </div>
         </div>
