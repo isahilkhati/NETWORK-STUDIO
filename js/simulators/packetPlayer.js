@@ -153,7 +153,7 @@
     back.onclick=()=>show(index-1,false);
     next.onclick=()=>show(index+1,false);
     get('[data-restart]').onclick=()=>show(0,true);
-    return {load,sync,destroy(){cancelAnimationFrame(frame);observer.disconnect();resize.disconnect()}};
+    return {load,sync,seek:i=>show(i,false),destroy(){cancelAnimationFrame(frame);observer.disconnect();resize.disconnect()}};
   }
   window.PacketPlayer={create};
 })();

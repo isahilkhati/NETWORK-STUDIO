@@ -110,6 +110,7 @@
   function motion() {
     const paused=PacketEngine.isPaused;
     window.LessonLabs.sync();
+    window.TcpIpLab.sync();
     setTrail(laser&&!paused);
     $('btn-pause-motion').setAttribute('aria-pressed',paused);
     $('btn-pause-motion').innerHTML=icon(paused?'M7 4v16l12-8Z':'M8 5v14M16 5v14')+(paused?'Resume':'Pause')+' motion';
@@ -259,7 +260,13 @@
           foundation: "Hubs har port par data repeat karte hain (dumb), Switches MAC address seekh kar unicast bhejte hain, Routers IP inspect karke subnet route karte hain.",
           security: "Hub par Wireshark lagane se sabka data dikhta hai. Managed switch par Port Security enable karke MAC flooding roki ja sakti hai."
         };
-      } else if (num === 5 || num === 6) {
+      } else if (num === 6) {
+        return {
+          familiar: "Browser mein website kholo. DNS se IP milta hai, phir browser server se connection banata hai.",
+          foundation: "Application data banati hai, transport process tak pahunchata hai, IP network ka raasta chunta hai aur link layer agle hop tak frame bhejti hai.",
+          security: "Agar IP aur port sahi hain, toh bhi browser server ka certificate kyun check karta hai?"
+        };
+      } else if (num === 5) {
         return {
           familiar: "Post office se letter bhejna: pehle message likha, fir envelope me dala, fir address stamp lagaya. Destination par ek-ek envelope khula.",
           foundation: "OSI 7 Layers me data Layer 7 se L1 tak headers me wrap (Encapsulate) hota hai, aur destination par unwrap (Decapsulate) hota hai.",
@@ -351,7 +358,7 @@
         };
       }
     },
-    mountChapterSimulator: function(chId, mount) {
+    mountChapterSimulator: function(chId, mount, index) {
       if (!mount) return;
       const num = parseInt(chId, 10);
       if (num === 1) {
@@ -372,8 +379,7 @@
         // Chapter 5: 7-Layer OSI Encapsulation & Decapsulation Engine
         window.ChapterSimulators.renderEncapsulationEngine(mount);
       } else if (num === 6) {
-        // Chapter 6: How data crosses countries and oceans (Submarine Cables Lab - Image 5)
-        window.ChapterSimulators.renderSubmarineCablesLab(mount);
+        window.TcpIpLab.mount(mount,index);
       } else if (num === 7) {
         // Chapter 7: L1 & L2 Wire, ARP Poisoning & Dynamic ARP Inspection
         window.ArpSimulator.render(mount);
@@ -448,8 +454,8 @@
       <div class="reading">
         <div class="lesson-title"><div class="eyebrow">The idea</div><h2>${esc(s.title)}</h2>
           <p>${rich(s.summary)}</p></div>
-        <details class="experiment" ${part.id!==1||index===0?'open':''}>
-          <summary>${part.id===1?'Interactive chapter lab':'Interactive lesson lab'}</summary>
+        <details class="experiment" ${part.id!==1||ch.id==='06'||index===0?'open':''}>
+          <summary>${part.id===1&&ch.id!=='06'?'Interactive chapter lab':'Interactive lesson lab'}</summary>
           <div id="lesson-interactive-lab-mount"></div>
           ${extra?`<details class="practice-lab"><summary>Extra practice · ${extra}</summary><div class="practice-mount"></div></details>`:''}
         </details>
@@ -483,7 +489,7 @@
     function loadLab(details,mount,lessonSpecific) {
       if(!details.open || mount.hasChildNodes() || !mount.isConnected) return;
       if(lessonSpecific) window.LessonLabs.mount(mount,ch.id,index);
-      else content.mountChapterSimulator(ch.id,mount);
+      else content.mountChapterSimulator(ch.id,mount,index);
       // Keep the native SVG interactive and pan only its viewport on narrow screens.
       for(const diagram of mount.querySelectorAll('.lab-diagram-card > svg, #topo-svg-mount')) {
         const scroller=document.createElement('div');
@@ -520,6 +526,7 @@
 
   function render() {
     window.LessonLabs.dispose();
+    window.TcpIpLab.dispose();
     for (const movement of PacketEngine.activePackets) movement.cancel();
     PacketEngine.activePackets.clear();
     current=routes.has(location.hash)?location.hash:'#/';

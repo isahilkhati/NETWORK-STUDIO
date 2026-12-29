@@ -1,0 +1,86 @@
+/* Part 1 · TCP/IP workbench */
+.ip6 .ip-nav,.ip6 .ip-options,.ip-actions,.ip-size,.ip-key,.ip-trace,.ip-bytes {
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap
+}
+.ip6 .ip-nav {padding:12px var(--pad);border-bottom:1px solid var(--rim);background:#171e2a}
+.ip6 .ip-nav button {border-color:transparent;background:transparent;color:var(--sub)}
+.ip6 .ip-nav [aria-pressed=true] {background:#3b1b28;color:#ffadbb;border-color:#923a51}
+.ip6 [data-clear] {margin-left:auto}
+.ip6 .ip-main .travel {margin-bottom:0}
+.ip6 .travel-nodes>div {max-width:34%}
+.ip6 .bench-inputs [data-field] {flex-basis:130px}
+.ip6 .bench-inputs select {width:100%}
+.ip-view {padding:16px var(--pad) var(--pad)}
+.ip-layers,.ip-stats,.ip-pair {display:grid;gap:7px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.ip6 [data-tone="0"] {--tone:#77ecc2}
+.ip6 [data-tone="1"] {--tone:#c8a3ff}
+.ip6 [data-tone="2"] {--tone:#78d9ff}
+.ip6 [data-tone="3"] {--tone:#ffc078}
+.ip6 [data-tone] {border:1px solid var(--rim);padding:12px;min-width:0;border-radius:8px;white-space:normal;text-align:left}
+.ip6 [data-tone] small,.ip6 [data-tone] b {display:block}
+.ip6 [data-tone] b {font:600 13px/1.4 var(--console);margin-top:4px}
+.ip6 [data-tone][aria-pressed=true],.ip6 .ip-bytes [data-tone] {
+  color:var(--tone);border-color:var(--tone);background:color-mix(in srgb,var(--tone) 10%,#10141b)
+}
+.ip-size {justify-content:space-between;margin:18px 0 9px;font:13px/1.5 var(--console);color:var(--sub)}
+.ip-size b {color:white}
+.ip-bytes {gap:4px}
+.ip-bytes [data-tone] {text-align:center;flex:1 1 78px;font:12px/1.4 var(--console);padding:7px}
+.ip-bytes [data-tone] b {display:block}
+.ip-note {font-size:12px;color:#a6b5c8;margin-top:12px;line-height:1.6}
+.ip6 .ip-pair {grid-template-columns:1fr 1fr}
+.ip6 .ip-pair button {padding:8px 12px}
+.ip6 .ip-pair button b {font-size:11px;color:#bbcadb}
+.ip-stats {grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr))}
+.ip-stats>div {padding:10px 12px;background:#151f2b;border:1px solid #304054;border-radius:7px;min-width:0}
+.ip-stats b {display:block;color:#9edeff;font:600 14px/1.45 var(--console);margin-top:4px}
+.ip-trace,.ip-check {margin-top:14px}
+.ip6 .ip-trace button {font:12px var(--console);min-height:34px}
+.ip6 [data-kind=block][aria-pressed=true],.ip6 [data-cut][aria-pressed=true] {color:#ff94a2;border-color:#ca5164;background:#401e2b}
+.ip-check {color:#ffc078}
+.ip-check.ok {color:var(--signal)}
+.ip-ocean {padding-bottom:var(--pad)}
+.ip6 .ip-options {margin:16px var(--pad);align-items:flex-end}
+.ip-options label {color:var(--sub);font-size:12px;display:grid;gap:5px;flex:1 1 160px}
+.ip-world {background:radial-gradient(ellipse at center,#102238,#090e18);border-block:1px solid var(--rim)}
+.ip-world svg {display:block;width:100%;font-family:var(--font-sans)}
+.ip-world [data-city] {cursor:pointer;fill:#aabed2}
+.ip-world [data-city].active {fill:#6de1ff}
+.ip-world text {fill:#f3f7ff;font-weight:640;font-size:18px;stroke:#0a121e;stroke-width:6px;paint-order:stroke;text-anchor:middle}
+.ip-line {fill:none;stroke:#344659;stroke-width:3}
+.ip-line.active {stroke:#70dffe;stroke-width:4}
+.ip-line.alternate {stroke:#b28dff;stroke-dasharray:7 6;opacity:.55}
+.ip-line.alternate.active {opacity:1}
+.ip-line.cut {stroke:#ff536e;stroke-dasharray:5 8}
+.ip-break {fill:#872838;stroke:#ffbac5;stroke-width:3}
+.ip-pulse {pointer-events:none;filter:drop-shadow(0 0 6px #78e1fc)}
+.ip-key {font:12px/1.5 var(--console);gap:8px 18px;justify-content:center;padding:8px 10px 14px}
+.ip-key span::before {content:'●';color:var(--ice);margin-right:5px}
+.ip-key span:nth-child(2)::before {color:var(--signal)}
+.ip-key span:nth-child(3)::before {color:#b28dff}
+.ip-key span:nth-child(4)::before {color:var(--accent)}
+.ip-readout,.ip-actions,.ip-explain,.ip-ocean>.ip-note {margin:14px var(--pad) 0}
+.ip-actions small {margin-left:auto;color:var(--signal)}
+.ip-explain {color:#dde6f5;line-height:1.65}
+@container lab (max-width:650px) {
+  .ip-bytes [data-tone] {flex-basis:72px;padding:6px 4px}
+  .ip-layers {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ip6 .ip-nav {gap:3px;padding:7px}
+  .ip6 .ip-nav button {padding:6px;font-size:12px;white-space:normal}
+  .ip6 [data-tone] {padding:8px}
+  .ip6 [data-tone] b {font-size:12px}
+  .ip6 .ip-options button {font-size:12px;padding-inline:6px;flex:1 1 auto}
+  .ip6 .ip-options label {flex-basis:100%}
+  .ip-world text {font-size:25px}
+  .ip-readout .ip-stats {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ip-stats>div {padding:8px}
+  .ip-stats small {font-size:10px;letter-spacing:0}
+  .ip-stats b {font-size:12px}
+  .ip-actions small {margin-left:0}
+}
+@container lab (max-width:360px) {
+  .ip6 .ip-nav button {font-size:11px;padding-inline:4px}
+  .ip6 .ip-pair button {font-size:12px;padding-inline:6px}
+  .ip6 [data-tone] small {font-size:10px;letter-spacing:0}
+  .ip-key {font-size:11px;gap:5px 10px}
+}
