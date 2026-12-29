@@ -115,7 +115,7 @@
     main.querySelectorAll('svg').forEach(svg=>paused?svg.pauseAnimations?.():svg.unpauseAnimations?.());
   }
   function sidebar() {
-    const {part,ch}=route;
+    const {part,ch,index}=route;
     const term=search.value.toLowerCase().trim();
     const rows=[];
     let label='Course parts';
@@ -143,7 +143,7 @@
       parts.forEach(p=>rows.push([partUrl(p),num(p.id),p.title]));
     }
     $('nav-label').textContent=label;
-    $('nav-count').textContent=rows.length;
+    $('nav-count').textContent=ch&&!term?`${index+1} / ${rows.length}`:rows.length;
     $('part-picker').value=part?partUrl(part):'#/';
     const nav=$('sidebar-scroll-list');
     nav.innerHTML=rows.map(([path,n,title])=>`<a class="row" href="${path}" ${path===current?'aria-current="page"':''}><span>${n}</span>${esc(title)}</a>`).join('')||'<p>No matching lessons.</p>';
