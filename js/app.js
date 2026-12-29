@@ -350,8 +350,7 @@
         };
       }
     },
-    mountChapterSimulator: function(chId, screenIdx) {
-      const mount = document.getElementById('lesson-interactive-lab-mount');
+    mountChapterSimulator: function(chId, mount) {
       if (!mount) return;
       const num = parseInt(chId, 10);
       if (num === 1) {
@@ -423,7 +422,16 @@
     },
   };
 
+  // Keep the original free-form simulators available next to related exercises.
+  const practice = {
+    '07.3':'ARP network', '08.1':'IPv4 converter', '09.2':'Subnet calculator',
+    '10.1':'IPv4 header', '11.1':'NAT and DHCP', '13.1':'TCP handshake',
+    '14.2':'Transport comparison', '15.3':'TLS handshake', '16.1':'DNS resolver',
+    '17.1':'HTTP headers', '18.2':'Cookie settings', '19.5':'Mail authentication',
+    '20.1':'Remote console', '22.2':'Firewall and IDS', '23.1':'Wireshark simulator'
+  };
   function lessonView({part,ch,index,screen:s}) {
+    const extra=practice[ch.id+'.'+(index+1)];
     const cards=content.getThreeCards(ch.id);
     const step=sequence.indexOf(current);
     const next=routes.get(sequence[step+1]);
@@ -439,9 +447,10 @@
       <div class="reading">
         <div class="lesson-title"><div class="eyebrow">The idea</div><h2>${esc(s.title)}</h2>
           <p>${rich(s.summary)}</p></div>
-        <details class="experiment" ${index===0?'open':''}>
-          <summary>Interactive chapter lab</summary>
+        <details class="experiment" ${part.id!==1||index===0?'open':''}>
+          <summary>${part.id===1?'Interactive chapter lab':'Interactive lesson lab'}</summary>
           <div id="lesson-interactive-lab-mount"></div>
+          ${extra?`<details class="practice-lab"><summary>Extra practice · ${extra}</summary><div class="practice-mount"></div></details>`:''}
         </details>
         <section class="examples">${[['Everyday example',cards.familiar],['How it works',cards.foundation],['Security question',cards.security]].map(([title,body])=>`<div><h3>${title}</h3><p lang="hi-Latn">${rich(body)}</p></div>`).join('')}</section>
         <section class="concept"><h3>Inside the network</h3><p>${rich(s.concept)}</p></section>
@@ -470,9 +479,10 @@
     $('lesson-picker').onchange=e=>location.hash=e.target.value;
     const details=main.querySelector('.experiment');
     const mount=$('lesson-interactive-lab-mount');
-    function loadLab() {
+    function loadLab(details,mount,lessonSpecific) {
       if(!details.open || mount.hasChildNodes() || !mount.isConnected) return;
-      content.mountChapterSimulator(ch.id,index);
+      if(lessonSpecific) window.LessonLabs.mount(mount,ch.id,index);
+      else content.mountChapterSimulator(ch.id,mount);
       // Keep the native SVG interactive and pan only its viewport on narrow screens.
       for(const diagram of mount.querySelectorAll('.lab-diagram-card > svg, #topo-svg-mount')) {
         const scroller=document.createElement('div');
@@ -484,8 +494,10 @@
       }
       motion();
     }
-    details.ontoggle=loadLab;
-    loadLab();
+    details.ontoggle=()=>loadLab(details,mount,route.part.id!==1);
+    details.ontoggle();
+    const extra=details.querySelector('.practice-lab');
+    if(extra) extra.ontoggle=()=>loadLab(extra,extra.querySelector('.practice-mount'),false);
     const buttons=Array.from($('studio-quiz-options').children);
     const q=screen.quiz;
     buttons.forEach((button,i)=>button.onclick=()=>{

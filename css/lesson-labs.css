@@ -1,0 +1,106 @@
+/* Lesson workbench · scoped to Parts 2–5 */
+.bench {
+  --rim:#343d4c; --ice:#89dcf7; --pad:clamp(14px,3cqi,24px);
+  background:#10141b;border:1px solid var(--rim);border-radius:12px;
+  overflow:hidden;overflow-wrap:anywhere;line-height:1.5
+}
+.bench-title,.bench-inputs,.bench-steps,.bench-path,.bench-strip,.bench-meter {
+  display:flex;align-items:center;gap:12px
+}
+.bench-title {justify-content:space-between;padding:var(--pad) var(--pad) 6px}
+.bench small {font:600 11px/1.4 var(--console);letter-spacing:.08em;text-transform:uppercase;color:var(--sub)}
+.bench-title small {color:var(--accent)}
+.bench-title h3 {margin:4px 0 0;font-size:clamp(18px,3cqi,23px);letter-spacing:-.025em}
+.bench button,.bench select {
+  background:#1a202a;border:1px solid #414c60;border-radius:7px;color:white;
+  padding:8px 11px;min-height:40px;font:500 13px var(--font-sans)
+}
+.bench button {white-space:nowrap}
+.bench :is(button:enabled,select):hover {background:#252d39;border-color:var(--ice)}
+.bench button:disabled {opacity:.35;cursor:default}
+.bench-goal {color:#d5dbe6;padding:0 var(--pad);font-size:14px}
+.bench-inputs {align-items:end;padding:18px var(--pad) var(--pad);flex-wrap:wrap}
+.bench-inputs>[data-field] {flex:1 1 140px;min-width:0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px}
+.bench-inputs>[data-field]:has(.bench-steps) {flex-basis:240px}
+.bench-inputs label,.bench-inputs span {font-size:12px;color:var(--sub);font-weight:550}
+.bench-inputs :is(input,select,.bench-steps) {grid-column:1/-1;width:100%;min-width:0}
+.bench-inputs input {height:40px;cursor:pointer}
+.bench-inputs output {color:var(--ice);font:600 13px var(--console)}
+.bench-steps {justify-content:space-between;text-align:center;gap:4px}
+.bench-steps button {font-size:17px;padding:6px;width:42px}
+.bench-pair {grid-column:1/-1;display:flex;gap:3px}
+.bench-pair button {flex:1;white-space:normal;padding:5px;font-size:12px}
+.bench button[aria-pressed=true] {background:#183441;border-color:#4186a2;color:#a3ecff}
+.bench-scene {
+  display:grid;gap:16px;align-content:center;min-height:150px;
+  padding:var(--pad);border-block:1px solid var(--rim);
+  background:radial-gradient(circle,#90acdf1c .8px,transparent 1px) 0 0/15px 15px,#0b0e14;
+  font:13px/1.6 var(--console);color:#e6ebf4
+}
+.bench-scene>* {min-width:0}
+.bench-scene :is(pre,table) {white-space:pre-wrap;width:100%;font:inherit;text-align:left;border:1px solid var(--rim);background:#111620;border-collapse:collapse}
+.bench-scene pre {padding:12px;color:var(--ice);border-left:2px solid currentColor}
+.bench-scene :is(td,th) {padding:8px 12px;border-bottom:1px solid #29313e}
+.bench-scene th {font-weight:500;color:var(--sub);background:#1a202b;overflow-wrap:normal}
+.bench-scene tr:has(button) {cursor:pointer}
+.bench-scene tr:has(button):hover {background:#203747}
+.bench-scene td button {padding:4px 8px;font:inherit;min-height:32px}
+.bench-scene .lit {background:#12303e;color:#99e8ff;border-color:#337794}
+.bench-strip {flex-wrap:wrap;gap:5px;align-items:stretch}
+.bench-strip>div,.bench-bits span,.bench-bits button {
+  flex:1 1 80px;min-width:0;display:grid;gap:5px;align-content:center;
+  border:1px solid var(--rim);padding:12px 8px;text-align:center;background:#141a24;border-radius:6px
+}
+.bench-strip b {font-size:15px}
+.bench-bits {display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.bench-bits :is(span,button) {font-size:18px;padding:10px 0}
+.bench-slots {display:flex;gap:3px;flex-wrap:wrap}
+.bench-slots i {flex:1;min-width:8px;height:22px;border-radius:2px;background:#283345}
+.bench-slots .odd,.bench-slots .used {background:var(--accent)}
+.bench-slots .even {background:var(--ice)}
+.bench-slots .free {background:var(--signal)}
+.bench-slots:has(.even) {display:grid;grid-template-columns:repeat(16,1fr)}
+.bench-slots .even,.bench-slots .odd {height:10px}
+.bench-bits small {font-size:10px;letter-spacing:0}
+.bench-meter {flex-wrap:wrap;gap:5px;justify-content:space-between}
+.bench-meter i {background:#252c39;width:100%;border-radius:3px;overflow:hidden}
+.bench-meter em {height:7px;background:var(--ice);display:block}
+.bench-path {align-items:flex-start;justify-content:center;gap:0;text-align:center;line-height:1.35}
+.bench-path>div {flex:1;min-width:0;position:relative;color:var(--ice)}
+.bench-path svg {display:block;margin:0 auto 9px;background:#14212c;width:42px;height:42px;padding:9px;fill:none;stroke:currentColor;stroke-width:1.7;border-radius:10px;border:1px solid}
+.bench-path>div+div::before,.bench-path>div+div::after {
+  content:"";position:absolute;top:20px;right:calc(50% + 21px);width:calc(100% - 42px);border-top:1px dashed currentColor
+}
+.bench-path>div+div:not(.dim)::after {
+  height:6px;width:6px;top:17px;border:0;border-radius:50%;background:currentColor;
+  box-shadow:0 0 8px currentColor;animation:bench-hop 1.6s ease-in-out infinite
+}
+@keyframes bench-hop {from{right:calc(150% - 26px);opacity:0}30%,70%{opacity:1}to{opacity:0}}
+.bench-path .stop {color:#ff8893}
+.bench-scene .dim {color:#909bad}
+.bench-ladder {display:grid;grid-template-columns:1fr 1fr;gap:6px 0;text-align:center}
+.bench-ladder b {color:var(--ice);text-align:left}
+.bench-ladder b+b {text-align:right}
+.bench-ladder>div {grid-column:1/-1;border-inline:2px solid #45516a;padding:4px;background:#18212e}
+.bench-ladder .dim {background:transparent;border-inline-style:dotted}
+.bench-verdict {padding:var(--pad);color:var(--sub);font-size:13px}
+.bench-verdict small {color:var(--ice)}
+.bench-verdict b {display:block;margin:4px 0;font-size:15px;color:white}
+.bench-verdict.solved {background:#10221f}
+.bench-verdict.solved :is(small,b) {color:var(--signal)}
+.practice-lab {border-top:1px solid var(--line)}
+.practice-lab summary {color:var(--sub)}
+.practice-mount {overflow:auto;container:lab / inline-size}
+.practice-mount:has(.wireshark-workbench) {height:670px}
+@container lab (max-width:480px) {
+  .bench-inputs {gap:9px}
+  .bench-scene {font-size:12px}
+  .bench-scene :is(th,td) {padding:6px}
+  .bench-path svg {padding:10px}
+  .bench-title {align-items:flex-start}
+  .bench-title button {padding:6px 8px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .bench-path>div+div:not(.dim)::after {animation:none}
+}
+.motion-paused .bench-path>div+div:not(.dim)::after {animation-play-state:paused}
