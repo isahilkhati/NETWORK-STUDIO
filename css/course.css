@@ -19,8 +19,8 @@ h1 {font-size:clamp(34px,3.25vw,50px);font-weight:720;line-height:1.12;letter-sp
 .world {position:absolute;z-index:-1;width:46%;height:100%;top:0;right:0;background:url(../assets/earth.svg) center/contain no-repeat;filter:drop-shadow(0 0 28px #fd061c2b);pointer-events:none}
 .world::before {content:"";position:absolute;inset:0;background:radial-gradient(#ff9c9c40 .8px,transparent 1px) center/18px 18px;mask-image:radial-gradient(ellipse,transparent 38%,black 65%,transparent 84%)}
 .world svg {width:100%;height:100%}
-.packet {stroke:#fff4e5;stroke-width:1.65;stroke-linecap:round;stroke-dasharray:2 98;animation:send 4s linear infinite;filter:drop-shadow(0 0 3px red)}
-@keyframes send {to{stroke-dashoffset:-100}}
+.packet {stroke:#fff5eb;stroke-width:2;stroke-linecap:round;stroke-dasharray:2.5 100;animation:send 4s linear infinite}
+@keyframes send {from{stroke-dashoffset:2.5} to{stroke-dashoffset:-100}}
 .library {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
 .course-card {display:flex;flex-direction:column;padding:clamp(18px,1.7vw,26px);transition:border-color .18s,background-color .18s}
 .course-card:hover,.chapter-list a:hover {border-color:#704047;background:#171619}

@@ -1,0 +1,161 @@
+/* Small console details, with normal reading type for the course. */
+:root {
+  --line:#2b303b;
+  --paper:#11141a;
+  --sub:#bec5d2;
+  --accent:#ff6477;
+  --signal:#64ecb1;
+  --console:Consolas,"SFMono-Regular","Liberation Mono",monospace;
+}
+#sidebar {background:#0d0f14}
+#topbar {background:#0b0d12}
+#sidebar .search,.picker select,.lesson>header select {background:#151820;border-color:#363c49}
+#sidebar :is(.row,.tools a,.overview):hover,.quiet:hover {background:#1c2029}
+#sidebar .overview[data-active],#sidebar .tools [data-active],.row[aria-current] {
+  color:white;background:linear-gradient(95deg,#381621,#22131c);border-color:#ff455f
+}
+#sidebar .overview {margin-top:8px;border-radius:6px}
+#sidebar :is(.tools [data-active],.tools a:hover) svg,.page-end a:hover {color:var(--accent)}
+.section-label,.status,.eyebrow,.page-end,.lesson>header label,.row span,.handle,.portrait figcaption,.chapter-total {
+  font-family:var(--console);letter-spacing:.07em
+}
+.section-label,.eyebrow,.lesson>header label {font-size:12px}
+.row span {color:#a8b2c6}
+.status {font-size:12px;color:var(--state-color)}
+.status[data-state="online"] {--state-color:var(--signal)}
+.status[data-state="offline"] {--state-color:#ffae75}
+.status[data-state="local"] {--state-color:#adbbd3}
+.status::before {background:currentColor;box-shadow:0 0 10px currentColor}
+.status[data-state="online"]::before {animation:signal 3s ease-in-out infinite}
+@keyframes signal {50%{opacity:.55}}
+.hero,.profile-intro {
+  background:
+    radial-gradient(ellipse at 84% 44%,#8b102646,transparent 48%),
+    linear-gradient(100deg,#11131a 25%,transparent 78%),
+    linear-gradient(#fa526512 1px,transparent 1px) center/28px 28px,
+    linear-gradient(90deg,#fa526512 1px,transparent 1px) center/28px 28px,#110e16;
+  border:1px solid #49303d;border-radius:12px;
+}
+.hero::before,.hero::after {
+  content:"";position:absolute;width:22px;height:22px;border:2px solid #fe405b;pointer-events:none
+}
+.hero::before {left:0;top:0;border-width:2px 0 0 2px;border-radius:12px 0 0 0}
+.hero::after {right:0;bottom:0;border-width:0 2px 2px 0;border-radius:0 0 12px 0}
+.hero .eyebrow::before,.bio .eyebrow::before {
+  content:">_";background:none;width:auto;height:auto;font-size:16px;line-height:1
+}
+.hero h1,.bio h1 {font-weight:740}
+.hero h1 span,.bio h1 span {color:#ff566d}
+.hero .buttons {gap:12px}
+a.primary {background:#d91435;border-radius:6px}
+a.primary:hover {background:#e3163b;box-shadow:0 4px 20px #db17372e}
+#browse-all {background:#161a23;color:#f0f3fa;border-color:#424957;min-height:42px;font-size:13px}
+#browse-all:hover {border-color:var(--accent)}
+.world {filter:none}
+.world::before {opacity:.4}
+.orbit {animation:orbit 8s linear infinite}
+.dial {transform-origin:245px 166px;animation:rotate-dial 90s linear infinite}
+.hub {animation:hub 3.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes orbit {to{stroke-dashoffset:-110}}
+@keyframes rotate-dial {to{transform:rotate(360deg)}}
+@keyframes hub {50%{opacity:.52;transform:scale(.74)}}
+.course-card,.chapter-tile,.chapter-list a {
+  border-radius:10px;transition:transform .24s cubic-bezier(.2,.75,.3,1),background-color .2s,border-color .2s
+}
+.card-top svg {stroke-width:1.65;color:var(--accent)}
+.card-top .eyebrow::before,.chapter-tile .eyebrow::before {
+  content:"//";width:auto;height:auto;background:none;color:#e35068
+}
+.practice {background:linear-gradient(135deg,#24141f,#11141b)}
+.all-chapters {scroll-margin-top:24px}
+#chapter-heading:focus {outline:none}
+.chapter-tile small {display:flex;align-items:center;gap:10px;font-size:13px}
+.chapter-tile small svg {width:16px;height:16px}
+@media(hover:hover) {
+  .course-card:hover,.chapter-tile:hover,.chapter-list a:hover {
+    transform:translateY(-3px);border-color:#8e3a51;background-color:#1a151e
+  }
+}
+.lesson {background:#14171d}
+.lesson>header,.lesson-controls {background:#1a1e26}
+.lesson .examples>div,.quiz,.quiz-option-btn {background:#101319;border-color:#323946}
+.quiz-option-btn {background:#1a1e26}
+.quiz-option-btn:hover:enabled {background:#232933}
+.quiz-option-btn.correct {background:#0f2925;border-color:#52d7a0}
+.quiz-option-btn.wrong {background:#351622;border-color:var(--accent)}
+#lesson-interactive-lab-mount .pill-group-label,.ws-packet-table th {color:#b5c0d3}
+#lesson-interactive-lab-mount .lab-pill-btn.active {color:white;border-color:var(--accent);background:#411927}
+#lesson-interactive-lab-mount :is(.exp-sub-hint,.metric-formula),.terminal-title {color:#b4bed1!important}
+#lesson-interactive-lab-mount input[type=range] {accent-color:#ff526b}
+#app:not(.motion-paused) .page {animation:enter-page .28s cubic-bezier(.2,.75,.3,1)}
+@keyframes enter-page {from{opacity:.55}}
+.motion-paused *::before,.motion-paused *::after {animation-play-state:paused!important}
+.motion-paused :is(.course-card,.chapter-tile,.chapter-list a):hover {transform:none}
+.profile-intro {
+  display:grid;grid-template-columns:minmax(0,1fr) 36%;align-items:center;
+  gap:clamp(20px,3.5vw,72px);padding:clamp(26px,3.5vw,54px)
+}
+.portrait {
+  grid-area:1/2;position:relative;margin:0;padding:8px 8px 0;
+  background:#150e15;border:1px solid #f43452;box-shadow:0 0 38px #ff0b3324;border-radius:6px
+}
+.portrait img {display:block;width:100%;aspect-ratio:773/766;border-radius:2px}
+.portrait figcaption {
+  display:flex;justify-content:space-between;align-items:center;padding:10px 4px;
+  color:#ff758a;font-weight:bold;text-transform:uppercase;font-size:13px;letter-spacing:.16em
+}
+.portrait figcaption span+span {letter-spacing:.02em}
+.bio h1 {font-size:clamp(40px,4.4vw,76px);margin-bottom:8px}
+.handle {font-size:15px;color:#f0f3f9;margin-bottom:22px;letter-spacing:0}
+.handle span,.handle b {color:var(--signal)}
+.handle b {margin-inline:5px}
+.bio p {color:#d1d5df;font-size:15px;line-height:1.75;max-width:62ch;margin-top:12px}
+.contacts,.email {display:flex;align-items:center;gap:10px}
+.contacts {margin-top:24px;flex-wrap:wrap;row-gap:16px}
+.contacts .quiet {min-height:42px;border-color:#454c59;background:#151920;font-size:13px;padding-inline:16px}
+.contacts .quiet:hover {border-color:#ff6176}
+.contacts .symbol {width:15px;height:15px}
+.email {color:#d6dbe6;font-size:14px;gap:8px;padding-inline:6px}
+.email:hover {color:var(--accent)}
+.milestones {margin:30px 0}
+.milestones h2 {font-size:23px;letter-spacing:-.03em;margin-bottom:16px}
+.milestones ul {list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.milestones li {
+  background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:20px;
+  font-size:15px;font-weight:570;line-height:1.5
+}
+.milestones .symbol {display:block;width:24px;height:24px;color:var(--accent);margin-bottom:15px}
+.milestones strong {display:block;font-size:13px;color:#ff8292}
+@media(max-width:1200px) {
+  .milestones ul {grid-template-columns:repeat(2,1fr)}
+  .profile-intro {padding:24px;gap:24px}
+}
+@media(max-width:700px) {
+  .profile-intro {display:flex;flex-direction:column;align-items:stretch;padding:20px}
+  .portrait {width:min(100%,320px);align-self:center}
+  .bio h1 {font-size:clamp(32px,9vw,48px)}
+  .milestones li {padding:14px;font-size:14px}
+  .email {padding:0}
+  .hero .buttons {flex-direction:row;align-items:center;gap:9px}
+  .hero .eyebrow {font-size:10px;letter-spacing:.045em}
+  .hero p {max-width:100%}
+  .world {width:48%;height:54%;top:auto;right:0;bottom:-4%;opacity:.94;mask-image:none}
+  .hero .buttons {flex-direction:column;align-items:flex-start}
+  .hero #browse-all,.hero .primary {font-size:12px;padding-inline:12px;min-height:39px}
+}
+@media(max-width:480px) {
+  .world {height:40%;width:49%;bottom:0}
+  .milestones ul {grid-template-columns:1fr}
+  .milestones li {display:flex;align-items:center;gap:13px}
+  .milestones .symbol {margin:0}
+}
+@media(prefers-reduced-motion:reduce) {
+  #app:not(.motion-paused) .page {animation:none}
+  .course-card,.chapter-tile,.chapter-list a {transition:none}
+  .course-card:hover,.chapter-tile:hover,.chapter-list a:hover {transform:none}
+}
+@media(max-width:365px) {
+  .world {width:41%}
+  .hero {padding-inline:17px}
+  .hero .eyebrow {letter-spacing:0}
+}

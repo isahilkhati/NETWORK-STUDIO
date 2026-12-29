@@ -27,6 +27,7 @@
   const read = key => { try { return localStorage.getItem('sahil.studio.'+key); } catch { return null; } };
   const save = (key,val) => { try { localStorage.setItem('sahil.studio.'+key,val); } catch {} };
   const routes = new Map([['#/',{view:'overview',name:'Course overview'}],
+    ['#/about',{view:'about',name:'About Sahil'}],
     ['#/terminal',{view:'terminal',name:'Terminal lab'}],['#/wireshark',{view:'wireshark',name:'Wireshark lab'}]]);
   const sequence = [];
   for (const part of parts) {
@@ -38,6 +39,18 @@
   }
 
   let route, current, focus=false, laser=false;
+  function updateConnection() {
+    const status=$('connection');
+    const local=location.protocol==='file:';
+    const state=local?'local':navigator.onLine?'online':'offline';
+    status.dataset.state=state;
+    status.textContent={local:'Local file',online:'Online',offline:'Offline'}[state];
+    status.title=local?'Opened from this device':'Network status reported by your browser';
+  }
+  window.addEventListener('online',updateConnection);
+  window.addEventListener('offline',updateConnection);
+  window.addEventListener('pageshow',updateConnection);
+  updateConnection();
   function menu(open) {
     app.classList.toggle('menu-open',open);
     $('main-wrapper').inert = mobile.matches && open;
@@ -108,12 +121,12 @@
     return `<section class="hero">
       ${studioGlobe()}
       <div class="hero-copy">
-        <div class="eyebrow">Networking course &nbsp;/&nbsp; Parts 01–05</div>
-        <h1>Networking Studio</h1>
-        <p>Follow a packet from your home Wi-Fi to the web. Explore ${chapters.length} chapters with interactive labs and short quizzes.</p>
+        <div class="eyebrow">Network security &nbsp;/&nbsp; Interactive course</div>
+        <h1>Networking <span>Studio</span></h1>
+        <p>Trace a packet from your Wi-Fi router to a web server. Explore ${chapters.length} chapters and ${sequence.length} lessons with hands-on labs.</p>
         <div class="buttons">
           <a class="primary" href="${resume?last:sequence[0]}">${resume?'Resume lesson':'Start Part 1'} ${arrow}</a>
-          ${resume?`<a class="text-link" href="${sequence[0]}">Start from Part 1</a>`:''}
+          <button class="quiet" id="browse-all">All ${chapters.length} chapters ${icon('M12 4v16m-6-6 6 6 6-6')}</button>
         </div>
       </div>
     </section>
@@ -131,10 +144,43 @@
       <div class="buttons"><a class="quiet" href="#/terminal">Terminal ↗</a><a class="quiet" href="#/wireshark">Wireshark ↗</a></div>
     </article>
     </section>
-    <section class="all-chapters" aria-label="All 23 chapters">
-      <div class="all-chapters-heading"><div><div class="eyebrow">Complete curriculum</div><h2>All 23 chapters</h2><p>Every original chapter is available directly from the overview.</p></div><span class="chapter-total">${chapters.length} chapters · ${sequence.length} lessons</span></div>
+    <section class="all-chapters" aria-label="All chapters">
+      <div class="all-chapters-heading"><div><div class="eyebrow">Complete curriculum</div><h2 tabindex="-1" id="chapter-heading">All ${chapters.length} chapters</h2></div><span class="chapter-total">${sequence.length} lessons</span></div>
       <div class="all-chapters-grid">${chapters.map(c=>`<a class="chapter-tile" href="${lesson(c)}"><span class="eyebrow">Chapter ${c.id}</span><h3>${esc(c.title)}</h3><p>${esc(c.desc)}</p><small>${c.screens.length} lessons ${arrow}</small></a>`).join('')}</div>
     </section>`;
+  }
+  function aboutView() {
+    const external=icon('M5 19 19 5M6 5h13v13');
+    return `<article class="profile">
+      <header class="profile-intro">
+        <figure class="portrait">
+          <img src="assets/sahil-jangra.png" alt="Sahil Jangra, also known as Rizzu">
+          <figcaption><span>Rizzu</span><span aria-hidden="true">▏▎▌▏▍▎▊▏▍▎▌▏</span></figcaption>
+        </figure>
+        <div class="bio">
+          <div class="eyebrow">About the creator</div>
+          <h1>Sahil <span>Jangra</span></h1>
+          <div class="handle"><span aria-hidden="true">$ </span>whoami <b>→</b> rizzu</div>
+          <p>I’m Sahil, also known as Rizzu. I’m an NVIDIA 6G Developer and a Google Student Ambassador. My work brings together wireless networking, cybersecurity and hands-on learning.</p>
+          <p>I built Networking Studio to make it easier to see what happens between devices. In the first lab, you can unplug the internet cable, leave Wi-Fi on and discover which devices can still talk to each other.</p>
+          <nav class="contacts" aria-label="Contact Sahil">
+            <a class="primary" href="https://www.linkedin.com/in/-sahil-jangra/" target="_blank" rel="noopener noreferrer">LinkedIn ${external}</a>
+            <a class="quiet" href="https://github.com/isahilkhati" target="_blank" rel="noopener noreferrer">GitHub ${external}</a>
+            <a class="email" href="mailto:urxsahil@gmail.com">${icon('M2 5h20v14H2zM2 6l10 8L22 6')}urxsahil@gmail.com</a>
+          </nav>
+        </div>
+      </header>
+      <section class="milestones">
+        <h2>Roles &amp; achievements</h2>
+        <ul>
+          <li>${icon('M12 14v8M8 22h8M8 10a5 5 0 0 1 8 0M4 7a10 10 0 0 1 16 0M11 14a1 1 0 1 0 2 0 1 1 0 1 0-2 0')}<span>NVIDIA 6G Developer</span></li>
+          <li>${icon('M2 9l10-5 10 5-10 5zM6 12v5q6 5 12 0v-5M22 9v7')}<span>Google Student Ambassador</span></li>
+          <li>${icon('M6 4h12v5a6 6 0 0 1-12 0ZM6 6H2q0 6 5 6M18 6h4q0 6-5 6M12 15v5m-5 1h10')}<span>2× Hackathon Winner</span></li>
+          <li>${icon('M8 14 5 22l7-3 7 3-3-8M5 9a7 7 0 1 0 14 0 7 7 0 1 0-14 0M9 9l2 2 4-4')}<span>Atomic Hack India 2026 <strong>National Winner</strong></span></li>
+        </ul>
+      </section>
+      <a class="quiet" href="${sequence[0]}">Try the home network lab ${arrow}</a>
+    </article>`;
   }
   function partView(p) {
     return `<section class="heading"><div class="eyebrow">Part ${num(p.id)} / ${p.count} lessons</div>
@@ -422,6 +468,8 @@
   }
 
   function render() {
+    for (const movement of PacketEngine.activePackets) movement.cancel();
+    PacketEngine.activePackets.clear();
     current=routes.has(location.hash)?location.hash:'#/';
     route=routes.get(current);
     const {view,part,ch,name}=route;
@@ -436,13 +484,18 @@
     $('btn-focus-mode').hidden=view==='overview';
     let page;
     if(view==='overview') page=overview();
+    else if(view==='about') page=aboutView();
     else if(view==='part') page=partView(part);
     else if(view==='chapter') page=lessonView(route);
     else page=`<section class="heading"><div class="eyebrow">Practice / Simulation</div><h1>${name}</h1>
       <p>${view==='terminal'?'Choose a command or type help in the simulated terminal.':'Choose a sample capture, then select a packet to inspect its layers and bytes.'}</p></section><div id="tool-mount"></div>`;
-    main.innerHTML=`<div class="page">${page}<footer class="page-end"><span>Dev. Sahil / Networking Studio</span>
+    main.innerHTML=`<div class="page">${page}<footer class="page-end"><a href="#/about">About Sahil / Rizzu</a>
       <button id="shortcuts">Keyboard shortcuts</button></footer></div>`;
     $('shortcuts').onclick=guide;
+    if(view==='overview') $('browse-all').onclick=()=>{
+      $('chapter-heading').focus({preventScroll:true});
+      main.querySelector('.all-chapters').scrollIntoView({behavior:PacketEngine.isPaused?'instant':'smooth'});
+    };
     if(view==='chapter') setupLesson();
     if(view==='terminal') TerminalSimulator.render($('tool-mount'));
     if(view==='wireshark') WiresharkSimulator.render($('tool-mount'));

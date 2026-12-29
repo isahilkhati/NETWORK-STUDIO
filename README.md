@@ -2,7 +2,9 @@
 
 Open **index.html** in a modern browser. Keep the assets, css and js folders beside it. On Windows, **open_directly.bat** opens the same page. No account or installation is required.
 
-The five parts contain 23 chapters and 114 interactive lessons. **Open lessons** starts the first chapter in a part. **View chapters** lets you pick a topic. The lesson menu, previous and next buttons, and browser history all work offline.
+The five parts contain 23 chapters and 114 interactive lessons. **All 23 chapters** jumps to the full catalog. **Open lessons** starts the first chapter in a part. **View chapters** lets you pick a topic. The lesson menu, previous and next buttons, and browser history all work offline.
+
+**About Sahil** opens the creator profile at `#/about`. On a hosted page, the sidebar shows **Online** or **Offline** as reported by the browser. When you open the downloaded HTML directly, it shows **Local file**.
 
 | Part | Chapters | Topics |
 | --- | --- | --- |

@@ -17,6 +17,7 @@ const html = read('index.html')
   .replaceAll('assets/mark.svg', () => data('assets/mark.svg', 'image/svg+xml'))
   .replace(/<script src="([^"]+)"><\/script>/g, (_, file) =>
     `<script>\n${read(file).replace(/<\/script/gi, '<\\/script')}\n</script>`)
+  .replaceAll('assets/sahil-jangra.png', () => data('assets/sahil-jangra.png', 'image/png'))
   .replace('</head>', () => `<!--\n${read('assets/fonts/LICENSE.txt')}\n${read('assets/WORLD-MAP-LICENSE.txt')}\n-->\n</head>`);
 
 const output = process.argv[2] || path.join(__dirname, 'Networking-Studio.html');

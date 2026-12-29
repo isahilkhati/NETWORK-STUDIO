@@ -6,11 +6,15 @@
   window.PacketEngine = {
     isPaused: false,
     speed: 1.0,
-    activePackets: [],
+    activePackets: new Set(),
 
     togglePause: function() {
       this.isPaused = !this.isPaused;
       document.getElementById('app').classList.toggle('motion-paused', this.isPaused);
+      for (const movement of this.activePackets) {
+        if (this.isPaused) movement.pause();
+        else movement.play();
+      }
       return this.isPaused;
     },
 
@@ -40,34 +44,16 @@
       containerEl.appendChild(packet);
 
       const duration = (options.duration || 1000) / this.speed;
-      const startTime = performance.now();
-
-      const animate = (currentTime) => {
-        if (this.isPaused) {
-          requestAnimationFrame(animate);
-          return;
-        }
-
-        const elapsed = currentTime - startTime;
-        const progress = Math.min(elapsed / duration, 1.0);
-
-        const currentX = startX + (endX - startX) * progress;
-        const currentY = startY + (endY - startY) * progress;
-
-        packet.style.left = `${currentX}px`;
-        packet.style.top = `${currentY}px`;
-
-        if (progress < 1.0) {
-          requestAnimationFrame(animate);
-        } else {
-          packet.remove();
-          if (typeof options.onComplete === 'function') {
-            options.onComplete();
-          }
-        }
+      const movement = packet.animate([
+        { translate: '0px 0px' },
+        { translate: `${endX-startX}px ${endY-startY}px` }
+      ], {duration, easing:'ease-in-out'});
+      this.activePackets.add(movement);
+      movement.onfinish = movement.oncancel = event => {
+        this.activePackets.delete(movement);
+        packet.remove();
+        if (event.type==='finish' && containerEl.isConnected) options.onComplete?.();
       };
-
-      requestAnimationFrame(animate);
     }
   };
 })();

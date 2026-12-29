@@ -1,8 +1,8 @@
 @font-face { font-family: Inter; src: url('../assets/fonts/InterVariable.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 :root {
-  --bg-primary: #09090b;
-  --bg-secondary: #0e0e11;
-  --bg-card: #141417;
+  --bg-primary: #090a0e;
+  --bg-secondary: #0e1015;
+  --bg-card: #151820;
   --bg-card-hover: #181b20;
   --bg-elevated: #1a1d22;
   --bg-input: #101215;
@@ -16,8 +16,8 @@
   --accent-red-glow: rgba(230, 57, 70, 0.25);
   --accent-red-subtle: rgba(230, 57, 70, 0.1);
 
-  --accent-cyan: #00f0ff;
-  --accent-green: #00e676;
+  --accent-cyan: #77dbf5;
+  --accent-green: #57e4a9;
   --accent-yellow: #ffb703;
   --accent-purple: #9d4edd;
   --accent-blue: #3a86ff;

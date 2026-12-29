@@ -17,13 +17,14 @@ function studioGlobe() {
       </defs>
       <g stroke="#ff4351" stroke-width=".8">
         <ellipse cx="245" cy="166" rx="203" ry="62" transform="rotate(-21 245 166)" opacity=".55"/>
-        <ellipse cx="245" cy="166" rx="225" ry="82" transform="rotate(-21 245 166)" opacity=".4" stroke-dasharray="3 8"/>
+        <ellipse class="orbit" cx="245" cy="166" rx="225" ry="82" transform="rotate(-21 245 166)" opacity=".65" stroke-dasharray="3 8"/>
+        <circle class="dial" cx="245" cy="166" r="149" stroke-width="5" stroke-dasharray="1 11" opacity=".56"/>
         <circle cx="245" cy="166" r="150" opacity=".23"/>
         ${paths.map((d,i)=>`<path d="${d}" opacity=".93"/>
-          <path class="packet" d="${d}" pathLength="100" style="animation-delay:-${i*.72}s"/>`).join('')}
+          <path class="packet" d="${d}" pathLength="100" style="animation-delay:-${i*.72}s;animation-duration:${3.4+i%4*.65}s"/>`).join('')}
       </g>
       ${[...hubs,[59,234],[432,98]].map(([x,y],i)=>`<g transform="translate(${x} ${y})">
-        <circle r="${i%3===0?18:12}" fill="url(#glow)"/><circle r="${i%3===0?3.2:2}" fill="white"/>
+        <circle class="hub" style="animation-delay:-${i*.65}s" r="${i%3===0?18:12}" fill="url(#glow)"/><circle r="${i%3===0?3.2:2}" fill="white"/>
       </g>`).join('')}
     </svg>
   </div>`;
