@@ -56,7 +56,7 @@ kbd {font:500 10px var(--font-sans);padding:2px 5px;color:var(--sub);border-radi
 .side-end button {display:grid;place-items:center;width:30px;height:30px;color:#aaaab5}
 .side-end button:hover {color:white}
 .status {gap:9px;font-size:10px;color:var(--sub);font-weight:550}
-.status::before,#btn-laser i {content:'';width:6px;height:6px;display:block;border-radius:50%;background:#f32a3c;box-shadow:0 0 10px #ff223958}
+.status::before {content:'';width:6px;height:6px;display:block;border-radius:50%;background:#f32a3c;box-shadow:0 0 10px #ff223958}
 #main-wrapper {flex:1;min-width:0;display:flex;flex-direction:column}
 #topbar {flex:none;height:var(--header-height);border-bottom:1px solid var(--line);gap:15px;padding:0 var(--gutter)}
 #topbar-headline {gap:9px;font-size:12.5px;color:var(--sub);white-space:nowrap}
@@ -72,9 +72,24 @@ kbd {font:500 10px var(--font-sans);padding:2px 5px;color:var(--sub);border-radi
 .quiet svg {width:15px;height:15px}
 #btn-toggle-sidebar {padding:9px}
 #btn-toggle-sidebar svg {width:17px;height:17px}
-#btn-laser i {background:#94949f;box-shadow:none}
-#btn-laser[aria-pressed=true] i {background:red;box-shadow:0 0 9px red}
-#laser {position:fixed;pointer-events:none;inset:-5px auto auto -5px;width:10px;height:10px;background:white;border:2px solid red;border-radius:50%;box-shadow:0 0 6px 2px red,0 0 20px 6px #ff042488;z-index:9999}
+/* The button preloads the same artwork used by the native mouse cursor. */
+:root {--reticle:url("../assets/reticle.svg")}
+#btn-laser i {width:21px;height:21px;background:var(--reticle) center/contain no-repeat}
+#btn-laser[aria-pressed=true] i {filter:drop-shadow(0 0 4px #42dcff99)}
+html.laser-mode,html.laser-mode * {cursor:var(--reticle) 24 24,crosshair!important}
+#laser,#laser-pulse {
+  position:fixed;pointer-events:none;z-index:9999;left:-24px;top:-24px;width:48px;height:48px;
+}
+#laser {background:var(--reticle) center/contain no-repeat;will-change:transform}
+#laser-pulse {
+  opacity:0;border-radius:50%;border:1.5px solid #78faff;
+  box-shadow:0 0 8px #26cbff88,inset 0 0 6px #26cbff66;
+}
+#laser-pulse::after {
+  content:"";position:absolute;inset:-6px;border-radius:50%;
+  background:repeating-conic-gradient(from -18deg,#ff4a42 0deg 36deg,transparent 36deg 60deg);
+  mask:radial-gradient(closest-side,transparent 89%,black 91%);
+}
 #content-container {flex:1;min-height:0;overflow:auto;outline:none}
 .page {padding:clamp(28px,3.2vw,50px) var(--gutter) 24px;max-width:1440px;margin:auto}
 .page-end {margin-top:36px;border-top:1px solid var(--line);padding-top:20px;color:#94949f;font-size:10px;gap:10px}
@@ -114,7 +129,7 @@ dialog dd {text-align:right}
   #topbar-headline {font-size:12px}
   #topbar-headline:has(span)>a,#topbar-headline>span::before,#btn-laser span,#btn-focus-mode span {display:none}
   #topbar .quiet {padding:8px;min-width:35px}
-  #btn-laser i {width:8px;height:8px}
+  #btn-laser i {width:18px;height:18px}
   #btn-pause-motion {font-size:11px;gap:4px}
   #btn-focus-mode svg {width:16px;height:16px}
   .page-end {font-size:9px}

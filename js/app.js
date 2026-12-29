@@ -65,13 +65,57 @@
     $('btn-focus-mode').querySelector('span').textContent=on?'Exit focus':'Focus view';
     menu(false);
   }
+  const touchTarget=$('laser');
+  const pulse=$('laser-pulse');
+  let touchId=null, burst;
+  function releaseTouch() {
+    if(touchId===null) return;
+    touchId=null;
+    touchTarget.hidden=true;
+    document.removeEventListener('pointermove',followTouch,true);
+    document.removeEventListener('pointerup',endTouch,true);
+    document.removeEventListener('pointercancel',endTouch,true);
+  }
+  function followTouch(e) {
+    if(e.pointerId!==touchId) return;
+    touchTarget.style.transform=`translate3d(${e.clientX}px,${e.clientY}px,0)`;
+    touchTarget.hidden=false;
+  }
+  function endTouch(e) {
+    if(e.pointerId===touchId) releaseTouch();
+  }
+  function highlight(e) {
+    if(!e.isPrimary || e.button!==0 || $('btn-laser').contains(e.target)) return;
+    if(e.pointerType==='touch') {
+      touchId=e.pointerId;
+      followTouch(e);
+      document.addEventListener('pointermove',followTouch,{capture:true,passive:true});
+      document.addEventListener('pointerup',endTouch,true);
+      document.addEventListener('pointercancel',endTouch,true);
+    }
+    if(PacketEngine.isPaused) return;
+    // Anchor the flash to the click. The moving mouse is entirely browser-rendered.
+    burst?.cancel();
+    pulse.style.translate=`${e.clientX}px ${e.clientY}px`;
+    burst=pulse.animate([
+      {transform:'scale(.48) rotate(-22deg)',opacity:0},
+      {transform:'scale(.94) rotate(0deg)',opacity:1,offset:.22},
+      {transform:'scale(1.68) rotate(24deg)',opacity:0}
+    ],{duration:340,easing:'ease-out'});
+  }
   function point(on) {
     laser=on;
     $('btn-laser').setAttribute('aria-pressed',on);
-    $('laser').hidden=true;
+    document.documentElement.classList.toggle('laser-mode',on);
+    releaseTouch();
+    burst?.cancel();
+    if(on) document.addEventListener('pointerdown',highlight,{capture:true,passive:true});
+    else document.removeEventListener('pointerdown',highlight,true);
   }
+  window.addEventListener('blur',releaseTouch);
   function motion() {
     const paused=PacketEngine.isPaused;
+    if(paused) burst?.cancel();
     $('btn-pause-motion').setAttribute('aria-pressed',paused);
     $('btn-pause-motion').innerHTML=icon(paused?'M7 4v16l12-8Z':'M8 5v14M16 5v14')+(paused?'Resume':'Pause')+' motion';
     main.querySelectorAll('svg').forEach(svg=>paused?svg.pauseAnimations?.():svg.unpauseAnimations?.());
@@ -529,13 +573,6 @@
     const a=e.target.closest('a');
     if(a&&a.hash===current) {e.preventDefault();clearSearch();hideMenu();main.scrollTop=0;}
   });
-  document.addEventListener('pointermove',e=>{
-    if(!laser) return;
-    const dot=$('laser');
-    dot.hidden=false;
-    dot.style.transform=`translate3d(${e.clientX}px,${e.clientY}px,0)`;
-  });
-  document.documentElement.onpointerleave=()=>{ $('laser').hidden=true; };
   document.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented||$('guide').open) return;
     const stream=$('ws-stream-modal');
@@ -560,7 +597,7 @@
         if(mobile.matches) menu(true);
         search.focus();search.select();break;
       case '?': guide();break;
-      case 'p': point(!laser);break;
+      case 'p': if(!e.repeat) point(!laser);break;
       case 'f': toggleFocus();break;
       case 'arrowleft':
       case 'arrowright': {

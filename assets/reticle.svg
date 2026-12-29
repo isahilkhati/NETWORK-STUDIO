@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="48" height="48" viewBox="-24 -24 48 48">
+  <defs>
+    <radialGradient id="core">
+      <stop stop-color="#fff"/>
+      <stop offset=".23" stop-color="#c9ffff"/>
+      <stop offset=".45" stop-color="#23edff" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#03bfff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="metal" x2="0" y2="1">
+      <stop stop-color="#ffb389"/>
+      <stop offset=".25" stop-color="#ff443d"/>
+      <stop offset="1" stop-color="#b00526"/>
+    </linearGradient>
+    <g id="fin" stroke-linejoin="round">
+      <path d="M-16-12.7A20.5 20.5 0 0 1 16-12.7L11.7-12.1Q0-20.2-11.7-12.1Z" fill="url(#metal)" stroke="#260b14" stroke-width="1.2"/>
+      <path d="M-11.7-15.5Q0-24 11.7-15.5" fill="none" stroke="#ff7460" stroke-width="1.2"/>
+      <path d="M-3-21H3L0-14Z" fill="#ffd175" stroke="#491706" stroke-width=".9"/>
+      <path d="M-9-8.6A12.5 12.5 0 0 1 9-8.6" fill="none" stroke="#03182a" stroke-width="3.5"/>
+      <path d="M-9-8.6A12.5 12.5 0 0 1 9-8.6" fill="none" stroke="#74faff" stroke-width="1.5"/>
+      <path d="M0-10V-6" stroke="#091928" stroke-width="3"/>
+      <path d="M0-10V-6" stroke="#e2ffff" stroke-width="1.4"/>
+    </g>
+  </defs>
+  <use xlink:href="#fin"/>
+  <use xlink:href="#fin" transform="rotate(120)"/>
+  <use xlink:href="#fin" transform="rotate(240)"/>
+  <circle r="9" fill="url(#core)"/>
+  <circle r="3.2" fill="#7dffff" stroke="#042032" stroke-width="1.2"/>
+  <circle r="1.9" fill="white"/>
+</svg>
