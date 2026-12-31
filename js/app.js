@@ -535,7 +535,7 @@
     search.value='';
     menu(false);
     sidebar();
-    document.title=name+' · Networking Studio';
+    document.title=view==='overview'?'Networking Studio – Free Interactive Networking Labs | Dev. Sahil':name+' · Networking Studio';
     $('topbar-headline').innerHTML=`<a href="#/">Course overview</a>`+
       (ch?`<a href="${partUrl(part)}">Part ${part.id}</a><span>Chapter ${ch.id}</span><span class="topbar-lesson">Lesson ${index+1} / ${ch.screens.length}</span>`:
        view==='overview'?'':`<span>${part?'Part '+part.id:name}</span>`);
@@ -549,6 +549,7 @@
     else page=`<section class="heading"><div class="eyebrow">Practice / Simulation</div><h1>${name}</h1>
       <p>${view==='terminal'?'Choose a command or type help in the simulated terminal.':'Choose a sample capture, then select a packet to inspect its layers and bytes.'}</p></section><div id="tool-mount"></div>`;
     main.innerHTML=`<div class="page">${page}<footer class="page-end"><a href="#/about">About Sahil / Rizzu</a>
+      ${view==='overview'&&location.protocol!=='file:'?'<a href="bitten-tech-networking-studio-alternative.html">Compare labs &amp; editions</a>':''}
       <button id="shortcuts">Keyboard shortcuts</button></footer></div>`;
     $('shortcuts').onclick=guide;
     if(view==='overview') $('browse-all').onclick=()=>{

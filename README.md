@@ -1,5 +1,13 @@
 # Networking Studio · Dev. Sahil
 
+**Free Open-Source Alternative to Bitten Tech Networking Studio**
+
+[Launch the studio](https://network-studio.vercel.app/) · [Compare editions and browse the curriculum](https://network-studio.vercel.app/bitten-tech-networking-studio-alternative.html)
+
+An independent browser-based project by Sahil Jangra. No affiliation with Bitten Tech. The project declares MIT in `package.json`. Third-party asset notices are listed below.
+
+Try the [TCP 3-way handshake](https://network-studio.vercel.app/#/chapter/13/1), [DNS resolution visualizer](https://network-studio.vercel.app/#/chapter/16/1) or [HTTPS packet flow](https://network-studio.vercel.app/#/chapter/06/5). Pause at a packet, predict the reply, then advance one step to check your answer.
+
 Open **index.html** in a modern browser. Keep the assets, css and js folders beside it. On Windows, **open_directly.bat** opens the same page. No account or installation is required.
 
 The five parts contain 23 chapters and 114 interactive lessons. **All 23 chapters** jumps to the full catalog. **Open lessons** starts the first chapter in a part. **View chapters** lets you pick a topic. The lesson menu, previous and next buttons, and browser history all work offline.
