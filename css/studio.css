@@ -22,6 +22,10 @@
 .lecture-player {aspect-ratio:16/9;min-height:200px;max-width:800px;margin:22px auto 0;background:#090a0c;border-radius:12px;overflow:hidden}
 .lecture-player iframe {display:block;width:100%;height:100%;border:0}
 .lecture-status {margin-top:14px;color:var(--sub);font:13px var(--console)}
+.lecture-credit {margin-top:22px;padding:20px;border:1px solid #45404b;border-left:3px solid var(--accent);border-radius:10px;background:#181820}
+.lecture-credit h2 {margin:0 0 8px;font-size:20px}
+.lecture-credit-links {display:flex;flex-wrap:wrap;gap:12px}
+.lecture-credit .lecture-credit-note {font-size:13px;line-height:1.7;color:var(--sub)}
 .video-cover {aspect-ratio:16/9;position:relative;background:radial-gradient(ellipse,#522332,#141921);overflow:hidden}
 .video-cover img {width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
 .video-cover span {position:absolute;bottom:12px;right:12px;background:#d91e3a;color:white;border-radius:8px;display:grid;place-items:center;width:44px;height:32px}

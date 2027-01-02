@@ -214,6 +214,13 @@
     return `<section class="heading"><div class="eyebrow">Video lectures / Bitten Tech</div>
       <h1>Networking for Hackers 2027</h1>
       <p>Watch the playlist here or open a lecture on YouTube.</p>
+      <aside class="lecture-credit" aria-label="Video creator credit">
+        <h2>Shout-out to Bitten Tech</h2>
+        <p>Thanks to Bitten Tech for sharing the Networking for Hackers series. If these lectures help you learn, visit their channel and support the original creator.</p>
+        <p class="lecture-credit-links"><a class="quiet" href="https://www.youtube.com/channel/UC3PsooDxvFG0aEBe4JVtAbg" target="_blank" rel="noopener noreferrer">Visit Bitten Tech ↗</a>
+        <a class="quiet" href="https://www.youtube.com/playlist?list=PLITTDLtD8szA" target="_blank" rel="noopener noreferrer">Original playlist ↗</a></p>
+        <p class="lecture-credit-note">These lectures are by Bitten Tech and play through YouTube's official embedded player. Networking Studio does not download or host the video files, or claim ownership of the lectures. Video rights remain with their respective owners. This is an independent project, unaffiliated with and not endorsed by Bitten Tech.</p>
+      </aside>
       ${location.protocol==='file:'?'':'<div class="lecture-player"><div id="yt-player"></div></div>'}
       <div class="lecture-status" role="status">Saved lecture list</div>
       <div class="lecture-search"><input type="search" aria-label="Filter video lectures" placeholder="Search lectures, e.g. TCP or DNS"><output></output></div>
