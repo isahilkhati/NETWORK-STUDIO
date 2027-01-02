@@ -174,7 +174,7 @@
     <div class="study-resources">
       <section><div class="eyebrow">PDF · 8.5 MB</div><h2>Complete Networking Notes for Hackers</h2>
         <a class="quiet" download href="assets/Networking_for_Hackers_Ethical_Rizzu-v3.pdf">Download PDF ${icon('M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5')}</a></section>
-      <section><div class="eyebrow">Video lectures · ${studioLectures.length} videos</div><h2>Networking for Hackers 2027</h2>
+      <section><div class="eyebrow">Video lectures · YouTube playlist</div><h2>Networking for Hackers 2027</h2>
         <a class="quiet" href="#/lectures">Browse lectures ${arrow}</a></section>
     </div>
     <section class="library" aria-label="Course parts">
@@ -196,16 +196,98 @@
       <div class="all-chapters-grid">${chapters.map(c=>`<a class="chapter-tile" href="${lesson(c)}"><span class="eyebrow">Chapter ${c.id}</span><h3>${esc(c.title)}</h3><p>${esc(c.desc)}</p><small>${c.screens.length} lessons ${arrow}</small></a>`).join('')}</div>
     </section>`;
   }
+  const playlistId='PLITTDLtD8szA';
+  let playerApi, activePlayer;
+  const titles=new Map(studioLectures);
+  function loadPlayerApi() {
+    if(window.YT?.Player) return Promise.resolve(window.YT);
+    if(!playerApi) playerApi=new Promise((resolve,reject)=>{
+      window.onYouTubeIframeAPIReady=()=>resolve(window.YT);
+      const script=document.createElement('script');
+      script.src='https://www.youtube.com/iframe_api';
+      script.onerror=()=>{playerApi=null;reject(new Error('Player unavailable'));};
+      document.head.append(script);
+    });
+    return playerApi;
+  }
   function lectureView() {
     return `<section class="heading"><div class="eyebrow">Video lectures / Bitten Tech</div>
       <h1>Networking for Hackers 2027</h1>
-      <p>Choose a lecture to watch on YouTube. Start with the introduction or search by topic.</p>
+      <p>Watch the playlist here or open a lecture on YouTube.</p>
+      ${location.protocol==='file:'?'':'<div class="lecture-player"><div id="yt-player"></div></div>'}
+      <div class="lecture-status" role="status">Saved lecture list</div>
       <div class="lecture-search"><input type="search" aria-label="Filter video lectures" placeholder="Search lectures, e.g. TCP or DNS"><output></output></div>
     </section><section class="lecture-grid" aria-label="Networking video lectures">
-      ${studioLectures.map(([id,title],i)=>`<a href="https://www.youtube.com/watch?v=${id}&amp;list=PLITTDLtD8szA" target="_blank" rel="noopener noreferrer">
-        <div class="video-cover"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" loading="lazy" alt=""><span>${icon('M7 4v16l12-8z')}</span></div>
-        <div class="eyebrow">Lecture ${num(i+1)} ↗</div><h2>${esc(title)}</h2></a>`).join('')}
     </section>`;
+  }
+  function setupLectures() {
+    const grid=main.querySelector('.lecture-grid');
+    const filter=main.querySelector('.lecture-search input');
+    const status=main.querySelector('.lecture-status');
+    filter.oninput=()=>{
+      const term=filter.value.trim().toLowerCase();
+      let hits=0;
+      for(const card of grid.children) {
+        card.hidden=!card.querySelector('a').textContent.toLowerCase().includes(term);
+        if(!card.hidden) hits++;
+      }
+      main.querySelector('.lecture-search output').textContent=hits?hits+' / '+grid.children.length:'No matches';
+    };
+    function draw(ids,player) {
+      grid.innerHTML=ids.map((id,i)=>`<article><a href="https://www.youtube.com/watch?v=${id}&amp;list=${playlistId}" target="_blank" rel="noopener noreferrer">
+        <div class="video-cover"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" loading="lazy" alt=""><span>${icon('M7 4v16l12-8z')}</span></div>
+        <div class="eyebrow">Lecture ${num(i+1)} · YouTube ↗</div><h2>${esc(titles.get(id)||'Networking for Hackers #'+(i+1))}</h2></a>
+        ${player?'<button class="quiet">Watch here</button>':''}</article>`).join('');
+      grid.querySelectorAll('img').forEach(img=>img.onerror=()=>img.hidden=true);
+      grid.querySelectorAll('button').forEach((button,i)=>button.onclick=()=>{
+        player.playVideoAt(player.getPlaylist().indexOf(ids[i]));
+        player.getIframe().scrollIntoView({block:'center'});
+      });
+      filter.oninput();
+    }
+    draw(studioLectures.map(([id])=>id));
+    const mount=$('yt-player');
+    if(!mount) return;
+    status.textContent='Checking YouTube for new lectures…';
+    const fallback=()=>{
+      if(!grid.isConnected) return;
+      status.textContent='Showing saved lectures. Open a title to watch on YouTube.';
+      if(mount.isConnected) mount.parentElement.hidden=true;
+    };
+    const timer=setTimeout(fallback,15000);
+    loadPlayerApi().then(YT=>{
+      if(!mount.isConnected) return;
+      mount.parentElement.hidden=false;
+      activePlayer=new YT.Player(mount,{
+        width:'100%',height:'100%',playerVars:{listType:'playlist',list:playlistId,playsinline:1},
+        events:{onReady:async ({target})=>{
+          clearTimeout(timer);
+          if(!grid.isConnected) return;
+          const ids=[...new Set(target.getPlaylist()||[])].reverse();
+          if(!ids.length||ids.some(id=>!/^[\w-]{11}$/.test(id))) return fallback();
+          target.getIframe().title='Networking for Hackers playlist';
+          draw(ids,target);
+          status.textContent=ids.length+' lectures · Updated from YouTube';
+          for(const [i,id] of ids.entries()) {
+            if(!grid.isConnected) return;
+            if(titles.has(id)) continue;
+            try {
+              const response=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id),{signal:AbortSignal.timeout(6500)});
+              if(!response.ok) continue;
+              const {title}=await response.json();
+              if(!grid.isConnected) return;
+              if(typeof title==='string'&&title) {
+                titles.set(id,title);
+                grid.children[i].querySelector('h2').textContent=title;
+                filter.oninput();
+              }
+            } catch { /* Keep the numbered link when title lookup is unavailable. */ }
+          }
+        },onError:()=>{
+          status.textContent='Playback unavailable here. Open the lecture on YouTube.';
+        }}
+      });
+    }).catch(fallback);
   }
   function aboutView() {
     const external=icon('M5 19 19 5M6 5h13v13');
@@ -543,6 +625,8 @@
   }
 
   function render() {
+    activePlayer?.destroy();
+    activePlayer=null;
     window.LessonLabs.dispose();
     window.TcpIpLab.dispose();
     for (const movement of PacketEngine.activePackets) movement.cancel();
@@ -571,18 +655,7 @@
       ${view==='overview'&&location.protocol!=='file:'?'<a href="bitten-tech-networking-studio-alternative.html">Compare labs &amp; editions</a>':''}
       <button id="shortcuts">Keyboard shortcuts</button></footer></div>`;
     $('shortcuts').onclick=guide;
-    if(view==='lectures') {
-      const filter=main.querySelector('.lecture-search input');
-      const cards=[...main.querySelectorAll('.lecture-grid a')];
-      filter.oninput=()=>{
-        const term=filter.value.trim().toLowerCase();
-        cards.forEach(card=>card.hidden=!card.textContent.toLowerCase().includes(term));
-        const hits=cards.filter(card=>!card.hidden).length;
-        main.querySelector('.lecture-search output').textContent=hits?hits+' / '+cards.length:'No matches';
-      };
-      main.querySelectorAll('.video-cover img').forEach(img=>img.onerror=()=>img.hidden=true);
-      filter.oninput();
-    }
+    if(view==='lectures') setupLectures();
     if(view==='overview') $('browse-all').onclick=()=>{
       $('chapter-heading').focus({preventScroll:true});
       main.querySelector('.all-chapters').scrollIntoView({behavior:PacketEngine.isPaused?'instant':'smooth'});
