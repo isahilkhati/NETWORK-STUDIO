@@ -19,6 +19,7 @@ const html = read('index.html')
   .replaceAll('assets/mark.svg', () => data('assets/mark.svg', 'image/svg+xml'))
   .replace(/<script src="([^"]+)"><\/script>/g, (_, file) =>
     `<script>\n${read(file).replace(/<\/script/gi, '<\\/script')}\n</script>`)
+  .replaceAll('href="assets/Networking_for_Hackers_Ethical_Rizzu-v3.pdf"', 'href="https://network-studio.vercel.app/assets/Networking_for_Hackers_Ethical_Rizzu-v3.pdf"')
   .replaceAll('assets/sahil-jangra.png', () => data('assets/sahil-jangra.png', 'image/png'))
   .replace('</head>', () => `<!--\n${read('assets/fonts/LICENSE.txt')}\n${read('assets/WORLD-MAP-LICENSE.txt')}\n-->\n</head>`);
 

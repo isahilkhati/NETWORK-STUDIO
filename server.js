@@ -11,6 +11,7 @@ const START_PORT = 8000;
 const ROOT = __dirname;
 
 const MIME_TYPES = {
+  '.pdf': 'application/pdf',
   '.html': 'text/html; charset=UTF-8',
   '.css': 'text/css; charset=UTF-8',
   '.js': 'application/javascript; charset=UTF-8',

@@ -27,6 +27,7 @@
   const read = key => { try { return localStorage.getItem('sahil.studio.'+key); } catch { return null; } };
   const save = (key,val) => { try { localStorage.setItem('sahil.studio.'+key,val); } catch {} };
   const routes = new Map([['#/',{view:'overview',name:'Course overview'}],
+    ['#/lectures',{view:'lectures',name:'Video lectures'}],
     ['#/about',{view:'about',name:'About Sahil'}],
     ['#/terminal',{view:'terminal',name:'Terminal lab'}],['#/wireshark',{view:'wireshark',name:'Wireshark lab'}]]);
   const sequence = [];
@@ -170,6 +171,12 @@
         </div>
       </div>
     </section>
+    <div class="study-resources">
+      <section><div class="eyebrow">PDF · 8.5 MB</div><h2>Complete Networking Notes for Hackers</h2>
+        <a class="quiet" download href="assets/Networking_for_Hackers_Ethical_Rizzu-v3.pdf">Download PDF ${icon('M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5')}</a></section>
+      <section><div class="eyebrow">Video lectures · ${studioLectures.length} videos</div><h2>Networking for Hackers 2027</h2>
+        <a class="quiet" href="#/lectures">Browse lectures ${arrow}</a></section>
+    </div>
     <section class="library" aria-label="Course parts">
     ${parts.map(p=>`<article class="course-card">
       <div class="card-top"><span class="eyebrow">Part ${num(p.id)}</span>${icon(p.icon)}</div>
@@ -187,6 +194,17 @@
     <section class="all-chapters" aria-label="All chapters">
       <div class="all-chapters-heading"><div><div class="eyebrow">Complete curriculum</div><h2 tabindex="-1" id="chapter-heading">All ${chapters.length} chapters</h2></div><span class="chapter-total">${sequence.length} lessons</span></div>
       <div class="all-chapters-grid">${chapters.map(c=>`<a class="chapter-tile" href="${lesson(c)}"><span class="eyebrow">Chapter ${c.id}</span><h3>${esc(c.title)}</h3><p>${esc(c.desc)}</p><small>${c.screens.length} lessons ${arrow}</small></a>`).join('')}</div>
+    </section>`;
+  }
+  function lectureView() {
+    return `<section class="heading"><div class="eyebrow">Video lectures / Bitten Tech</div>
+      <h1>Networking for Hackers 2027</h1>
+      <p>Choose a lecture to watch on YouTube. Start with the introduction or search by topic.</p>
+      <div class="lecture-search"><input type="search" aria-label="Filter video lectures" placeholder="Search lectures, e.g. TCP or DNS"><output></output></div>
+    </section><section class="lecture-grid" aria-label="Networking video lectures">
+      ${studioLectures.map(([id,title],i)=>`<a href="https://www.youtube.com/watch?v=${id}&amp;list=PLITTDLtD8szA" target="_blank" rel="noopener noreferrer">
+        <div class="video-cover"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" loading="lazy" alt=""><span>${icon('M7 4v16l12-8z')}</span></div>
+        <div class="eyebrow">Lecture ${num(i+1)} ↗</div><h2>${esc(title)}</h2></a>`).join('')}
     </section>`;
   }
   function aboutView() {
@@ -543,6 +561,7 @@
     $('btn-focus-mode').hidden=view==='overview';
     let page;
     if(view==='overview') page=overview();
+    else if(view==='lectures') page=lectureView();
     else if(view==='about') page=aboutView();
     else if(view==='part') page=partView(part);
     else if(view==='chapter') page=lessonView(route);
@@ -552,6 +571,18 @@
       ${view==='overview'&&location.protocol!=='file:'?'<a href="bitten-tech-networking-studio-alternative.html">Compare labs &amp; editions</a>':''}
       <button id="shortcuts">Keyboard shortcuts</button></footer></div>`;
     $('shortcuts').onclick=guide;
+    if(view==='lectures') {
+      const filter=main.querySelector('.lecture-search input');
+      const cards=[...main.querySelectorAll('.lecture-grid a')];
+      filter.oninput=()=>{
+        const term=filter.value.trim().toLowerCase();
+        cards.forEach(card=>card.hidden=!card.textContent.toLowerCase().includes(term));
+        const hits=cards.filter(card=>!card.hidden).length;
+        main.querySelector('.lecture-search output').textContent=hits?hits+' / '+cards.length:'No matches';
+      };
+      main.querySelectorAll('.video-cover img').forEach(img=>img.onerror=()=>img.hidden=true);
+      filter.oninput();
+    }
     if(view==='overview') $('browse-all').onclick=()=>{
       $('chapter-heading').focus({preventScroll:true});
       main.querySelector('.all-chapters').scrollIntoView({behavior:PacketEngine.isPaused?'instant':'smooth'});
